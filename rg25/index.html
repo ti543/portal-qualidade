@@ -67,6 +67,7 @@
   #portao { position:fixed; inset:0; background:#0b3d91; display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
   #portao .card { width:min(420px,100%); }
   #portao input { width:100%; padding:10px 12px; border:1px solid #c9d3e6; border-radius:8px; font-size:15px; margin:6px 0; font-family:inherit; }
+  #portao input[type=checkbox] { width:auto; margin:0; padding:0; flex:0 0 auto; }
   #portao .err { color:#b00020; font-size:13px; min-height:18px; }
   #nuvem { font-size:12px; color:#5a6a88; }
   #nuvem.ok { color:#167a3a; } #nuvem.erro { color:#b00020; font-weight:700; }
@@ -100,9 +101,20 @@
     <div class="info" id="pt-txt">Digite a senha do RG 25.</div>
     <input type="password" id="pt-senha" placeholder="Senha" autocomplete="current-password">
     <input type="password" id="pt-senha2" placeholder="Repita a senha" style="display:none" autocomplete="new-password">
-    <label class="info" style="display:flex;gap:6px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="pt-lembrar" checked> Lembrar a senha neste computador</label>
+    <label class="info" style="display:flex;gap:6px;align-items:center;justify-content:flex-start;margin:4px 0 8px;cursor:pointer"><input type="checkbox" id="pt-lembrar" checked><span>Lembrar a senha neste computador</span></label>
     <div class="err" id="pt-err"></div>
     <button class="bt" id="pt-ok" style="width:100%">Entrar</button>
+  </div>
+</div>
+<div id="janSenha" style="display:none;position:fixed;inset:0;background:rgba(11,61,145,.85);z-index:40;align-items:center;justify-content:center;padding:16px">
+  <div class="card" style="width:min(420px,100%)">
+    <h3>Alterar a senha do RG 25</h3>
+    <div class="info">A senha nova vale para <b>todos</b> os computadores. Avise quem usa o link: na próxima vez que abrirem, vão precisar digitar a senha nova.</div>
+    <input type="password" id="as-atual" placeholder="Senha atual" autocomplete="current-password" style="width:100%;padding:10px 12px;border:1px solid #c9d3e6;border-radius:8px;font-size:15px;margin:8px 0 0">
+    <input type="password" id="as-nova" placeholder="Senha nova (mínimo 6 caracteres)" autocomplete="new-password" style="width:100%;padding:10px 12px;border:1px solid #c9d3e6;border-radius:8px;font-size:15px;margin:8px 0 0">
+    <input type="password" id="as-nova2" placeholder="Repita a senha nova" autocomplete="new-password" style="width:100%;padding:10px 12px;border:1px solid #c9d3e6;border-radius:8px;font-size:15px;margin:8px 0 0">
+    <div id="as-err" style="color:#b00020;font-size:13px;min-height:18px;margin:6px 0"></div>
+    <div class="linha"><button class="bt" id="as-ok">Alterar senha</button><button class="bt sec" id="as-cancelar">Cancelar</button></div>
   </div>
 </div>
 <div class="wrap">
@@ -122,11 +134,13 @@
         <b style="color:#0b3d91">1.</b> Arraste aqui os PDFs do <b>Controle de férias</b> de cada unidade (CURITIBA.pdf, RIO_DO_SUL.pdf...) ou
         <button class="bt" id="btPdf">Carregar PDFs</button>
         <span style="flex:1"></span>
-        <button class="bt sec" id="btAbrirX" title="Traz os dias lançados de uma planilha RG 25 salva antes">Abrir RG 25 (Excel)</button>
+        <button class="bt sec" id="btAbrirX" title="Traz os dias lançados de uma planilha RG 25 (Excel) ou um backup (.json)">Abrir RG 25 / backup</button>
         <button class="bt sec" id="btSalvarX" title="Gera a planilha RG 25 com tudo o que está no painel">Salvar RG 25 (Excel)</button>
+        <button class="bt sec" id="btBackup" title="Baixa uma cópia de tudo (para guardar ou levar para outro lugar)">💾 Backup</button>
+        <button class="bt sec" id="btSenha" title="Troca a senha do RG 25 para todos os computadores">🔑 Alterar senha</button>
       </div>
       <input type="file" id="arqPdf" accept=".pdf" multiple style="display:none">
-      <input type="file" id="arqX" accept=".xlsx,.xls,.xlsm" style="display:none">
+      <input type="file" id="arqX" accept=".xlsx,.xls,.xlsm,.json" style="display:none">
       <div class="info" style="margin-top:6px"><b>2.</b> Na coluna amarela <b>Dias lançados</b> vá marcando os dias que a pessoa pega (ex.: <b>4+2+0,5</b>) — o saldo desconta na hora. Tudo fica <b>salvo no link</b>: quem abrir em outro computador vê o mesmo. PDF novo de uma unidade <b>substitui</b> o anterior (não duplica) e os dias lançados e anotações continuam.</div>
       <div class="info" style="margin-top:4px"><span id="nuvem">conectando...</span> · <span id="ultima"></span></div>
       <div class="info" id="progresso" style="color:#0b3d91;font-weight:600;margin-top:6px"></div>
@@ -255,8 +269,10 @@ let renderPendente = false;
 function ouvirServidor() {
   onSnapshot(REF, async snap => {
     if (!snap.exists() || snap.metadata?.hasPendingWrites || snap.data().cifra === ultimaCifra) return;
+    if (!chaveCripto) { docInicial = snap.data(); return; }
+    if (snap.data().sal !== b64(sal)) { pedirSenhaDeNovo(snap.data()); return; }
     try { aplicarServidor(await decifrar(snap.data())); }
-    catch (e) { nuvem('não consegui abrir os dados (senha trocada?) - recarregue a página', 'erro'); return; }
+    catch (e) { pedirSenhaDeNovo(snap.data()); return; }
     montarUnidades();
     if (document.activeElement && document.activeElement.classList.contains('ed')) renderPendente = true; else render();
   }, e => nuvem('sem conexão com o link: ' + e.message, 'erro'));
@@ -264,7 +280,7 @@ function ouvirServidor() {
 document.addEventListener('focusout', () => { if (renderPendente) { renderPendente = false; setTimeout(() => { if (!document.activeElement?.classList?.contains('ed')) render(); }, 50); } });
 
 // ---------------------------------------------------------------- portão (senha)
-let existeDoc = false, docInicial = null;
+let existeDoc = false, docInicial = null, ouvindo = false;
 async function abrirPortao() {
   await new Promise(ok => { const off = onAuthStateChanged(auth, u => { if (u) { off(); ok(); } }); signInAnonymously(auth).catch(e => { $('#pt-err').textContent = 'Sem acesso ao servidor: ' + e.message; }); });
   const snap = await getDoc(REF); existeDoc = snap.exists(); docInicial = existeDoc ? snap.data() : null;
@@ -293,7 +309,7 @@ async function tentar(senha, silencioso) {
   $('#portao').style.display = 'none';
   nuvem('✓ conectado - os dados ficam salvos no link', 'ok');
   montarUnidades(); if (window.__unUI && [...$('#fUn').options].some(o => o.value === window.__unUI)) $('#fUn').value = window.__unUI;
-  render([]); ouvirServidor();
+  render([]); if (!ouvindo) { ouvindo = true; ouvirServidor(); }
   return true;
 }
 $('#pt-ok').onclick = async () => {
@@ -305,6 +321,42 @@ $('#pt-ok').onclick = async () => {
   $('#pt-ok').disabled = true; $('#pt-err').textContent = ''; await tentar(s); $('#pt-ok').disabled = false;
 };
 ['#pt-senha', '#pt-senha2'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') $('#pt-ok').click(); }));
+
+// ---------------------------------------------------------------- alterar a senha
+$('#btSenha').onclick = () => { ['#as-atual', '#as-nova', '#as-nova2'].forEach(x => $(x).value = ''); $('#as-err').textContent = ''; $('#janSenha').style.display = 'flex'; $('#as-atual').focus(); };
+$('#as-cancelar').onclick = () => { $('#janSenha').style.display = 'none'; };
+$('#as-ok').onclick = async () => {
+  const atual = $('#as-atual').value, nova = $('#as-nova').value, err = t => $('#as-err').textContent = t;
+  if (nova.length < 6) return err('A senha nova precisa ter pelo menos 6 caracteres.');
+  if (nova !== $('#as-nova2').value) return err('As duas senhas novas não são iguais.');
+  $('#as-ok').disabled = true; err('Trocando...');
+  try {
+    clearTimeout(tSalvar); if (pendLanc.size || pendUns.size) await salvarNuvem();
+    const doAtual = (await getDoc(REF)).data();
+    const kAtual = await derivar(atual, deB64(doAtual.sal));
+    let dados;
+    try { dados = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(doAtual.iv) }, kAtual, deB64(doAtual.cifra)))); }
+    catch (e) { err('A senha atual está errada.'); $('#as-ok').disabled = false; return; }
+    const salNovo = crypto.getRandomValues(new Uint8Array(16)), kNova = await derivar(nova, salNovo);
+    const salVelho = sal, chaveVelha = chaveCripto;
+    sal = salNovo; chaveCripto = kNova;
+    try {
+      const c = await cifrar(dados); ultimaCifra = c.cifra;
+      await setDoc(REF, { ...c, atualizadoEm: serverTimestamp(), versao: 1 });
+    } catch (e) { sal = salVelho; chaveCripto = chaveVelha; throw e; }
+    if (localStorage.getItem(K_SENHA)) localStorage.setItem(K_SENHA, nova);
+    $('#janSenha').style.display = 'none'; nuvem('✓ senha alterada - avise quem usa o link', 'ok');
+  } catch (e) { err('Não consegui trocar: ' + (e.message || e)); }
+  $('#as-ok').disabled = false;
+};
+['#as-atual', '#as-nova', '#as-nova2'].forEach(x => $(x).addEventListener('keydown', e => { if (e.key === 'Enter') $('#as-ok').click(); }));
+function pedirSenhaDeNovo(d) {        // a senha foi trocada em outro computador
+  existeDoc = true; docInicial = d; chaveCripto = null; localStorage.removeItem(K_SENHA);
+  $('#pt-tit').textContent = 'A senha do RG 25 foi alterada';
+  $('#pt-txt').textContent = 'Alguém trocou a senha em outro computador. Digite a senha nova.';
+  $('#pt-senha2').style.display = 'none'; $('#pt-ok').textContent = 'Entrar'; $('#pt-senha').value = ''; $('#pt-err').textContent = '';
+  $('#portao').style.display = 'flex'; $('#pt-senha').focus();
+}
 
 // ---------------------------------------------------------------- PDFs
 const RE_LINHA = /^(\d+)\s+(.+?)\s+(?:(\d{2}\/\d{2}\/\d{4})\s+)?(\d{2}\/\d{2}\/\d{4})\s+(\d{2}\/\d{2}\/\d{4})\s+(-?[\d.]*,\d+)\s+(-?[\d.]*,\d+)\s+(\d+)\s+(-?[\d.]*,\d+)\s+(\d+)\s+(\S+)/;
@@ -405,7 +457,23 @@ function serial(v) {
   if (typeof v === 'string' && /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(v)) { const [d, m, y] = v.match(/\d+/g).map(Number); return new Date(y < 100 ? y + 2000 : y, m - 1, d); }
   return null;
 }
+function baixarBackup() {
+  const blob = new Blob([JSON.stringify({ tipo: 'rg25-backup', versao: 1, gerado: agora(), periodos, fontes, lanc, atual })], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `RG 25 - backup ${fmt(hoje).replace(/\//g, '-')}.json`; a.click();
+}
+async function abrirBackup(f) {
+  let d; try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
+  if (!d || d.tipo !== 'rg25-backup') { render([`<span class="chip err">${esc(f.name)}: não é um backup do RG 25.</span>`]); return; }
+  const uns = new Set((d.periodos || []).map(p => p.un));
+  periodos = periodos.filter(p => !uns.has(p.un)).concat(d.periodos || []);
+  for (const u of uns) { if (d.fontes && d.fontes[u]) fontes[u] = d.fontes[u]; pendUns.add(u); }
+  for (const [k, v] of Object.entries(d.lanc || {})) { lanc[k] = v; pendLanc.add(k); }
+  if (d.atual) atual = d.atual;
+  montarUnidades(); agendarSalvar();
+  render([`<span class="chip">${esc(f.name)}: ${(d.periodos || []).length} períodos de ${uns.size} unidade(s) e ${Object.keys(d.lanc || {}).length} lançamentos/anotações carregados</span>`]);
+}
 async function abrirExcel(f) {
+  if (/\.json$/i.test(f.name)) return abrirBackup(f);
   if (!periodos.length) { render([`<span class="chip err">Carregue os PDFs primeiro e depois abra o Excel.</span>`]); return; }
   const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
   const ws = wb.Sheets['RG 25'] || wb.Sheets[wb.SheetNames[0]];
@@ -563,12 +631,13 @@ $('#arqPdf').onchange = e => { carregarPdfs([...e.target.files]); e.target.value
 $('#btAbrirX').onclick = () => $('#arqX').click();
 $('#arqX').onchange = e => { if (e.target.files[0]) abrirExcel(e.target.files[0]); e.target.value = ''; };
 $('#btSalvarX').onclick = salvarExcel;
+$('#btBackup').onclick = baixarBackup;
 const drop = $('#drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('on'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('on'); }));
 drop.addEventListener('drop', e => {
   const fs = [...e.dataTransfer.files];
-  const pdfs = fs.filter(f => /\.pdf$/i.test(f.name)), xl = fs.find(f => /\.xls[xm]?$/i.test(f.name));
+  const pdfs = fs.filter(f => /\.pdf$/i.test(f.name)), xl = fs.find(f => /\.(xls[xm]?|json)$/i.test(f.name));
   (async () => { if (pdfs.length) await carregarPdfs(pdfs); if (xl) await abrirExcel(xl); })();
 });
 document.querySelectorAll('.aba').forEach(b => b.onclick = () => { aba = b.dataset.aba; filtroKpi = ''; marcarAba(); salvarUI(); render(); });
