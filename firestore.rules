@@ -366,5 +366,14 @@ service cloud.firestore {
       allow read: if temPermissao("auditorias");
       allow write: if souQualidade();
     }
+
+    // RG 25 - Controle de férias (link /rg25 com senha): os dados vão CIFRADOS com a senha do RG 25
+    // dentro do navegador (sem a senha ninguém lê); acesso anônimo do Firebase, como o app Veículo Desligado.
+    match /rg25_ferias/{id} {
+      allow read: if logado();
+      allow create, update: if logado() && id == "dados"
+                            && request.resource.data.keys().hasOnly(["cifra", "iv", "sal", "atualizadoEm", "versao"]);
+      allow delete: if souQualidade();
+    }
   }
 }

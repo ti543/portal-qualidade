@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RG 25 - Controle de férias - MIR</title>
+<meta name="robots" content="noindex">
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", Arial, sans-serif; background:#0b3d91; color:#1d2a44; min-height:100vh; }
+  .wrap { max-width:1320px; margin:0 auto; padding:16px; }
+  .brand-header{background:#fff;border-radius:12px;padding:12px 22px;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:28px;flex-wrap:wrap;box-shadow:0 3px 14px rgba(0,0,0,.2);}
+  .brand-logo{height:48px;} .brand-iso{height:46px;} .brand-tagline{height:40px;}
+  .rg-cab { display:flex; align-items:stretch; background:#fff; border:1.5px solid #333; border-radius:10px; overflow:hidden; margin-bottom:14px; box-shadow:0 3px 14px rgba(0,0,0,.2); }
+  .rg-logo { flex:0 0 190px; display:flex; align-items:center; justify-content:center; padding:10px 14px; border-right:1.5px solid #333; }
+  .rg-logo img { max-width:100%; max-height:56px; }
+  .rg-tit { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; font-weight:800; font-size:19px; color:#000; padding:10px; border-right:1.5px solid #333; letter-spacing:.02em; }
+  .rg-ctl { border-collapse:collapse; flex:0 0 230px; font-size:12px; }
+  .rg-ctl th, .rg-ctl td { padding:6px 10px; text-align:left; white-space:nowrap; }
+  .rg-ctl tr:not(:last-child) th, .rg-ctl tr:not(:last-child) td { border-bottom:1px solid #333; }
+  .rg-ctl td { text-align:right; font-weight:700; color:#000050; width:100%; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:14px; box-shadow:0 3px 12px rgba(0,0,0,.18); }
+  .card h3 { margin:0 0 10px; color:#0b3d91; font-size:16px; }
+  .bt { background:#0b3d91; color:#fff; border:0; border-radius:8px; padding:9px 14px; font-weight:700; font-size:14px; cursor:pointer; white-space:nowrap; }
+  .bt.sec { background:#e8eef9; color:#0b3d91; }
+  .linha { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .drop { border:2px dashed #9fb3d9; border-radius:10px; padding:14px; color:#4a5b7d; font-size:14px; }
+  .drop.on { background:#eef3fc; border-color:#0b3d91; }
+  .info { font-size:12px; color:#5a6a88; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .chip { background:#e8eef9; color:#0b3d91; border-radius:12px; padding:3px 10px; font-size:12px; white-space:nowrap; }
+  .chip.err { background:#fde2e2; color:#b00020; white-space:normal; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; margin-bottom:14px; }
+  .kpi { background:#fff; border-radius:12px; padding:14px 16px; box-shadow:0 3px 12px rgba(0,0,0,.18); border-left:7px solid #ccc; cursor:pointer; }
+  .kpi .n { font-size:30px; font-weight:800; line-height:1.1; }
+  .kpi .t { font-size:13px; color:#4a5b7d; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .kpi.verm { border-color:#c62828; } .kpi.verm .n { color:#c62828; }
+  .kpi.lar { border-color:#ef6c00; } .kpi.lar .n { color:#ef6c00; }
+  .kpi.ama { border-color:#f2b705; } .kpi.ama .n { color:#9a7300; }
+  .kpi.azu { border-color:#0b3d91; } .kpi.azu .n { color:#0b3d91; }
+  .kpi.sel { outline:3px solid #ffd54f; }
+  select, input[type=search] { padding:8px 10px; border:1px solid #c9d3e6; border-radius:8px; font-size:14px; font-family:inherit; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:#e8eef9; color:#0b3d91; text-align:left; padding:7px 6px; font-weight:700; }
+  td { padding:5px 6px; border-bottom:1px solid #edf0f6; vertical-align:middle; }
+  td.c, th.c { text-align:center; } td.n { white-space:nowrap; }
+  td input.ed { width:100%; padding:5px 6px; border:1px solid #e3c96b; background:#fffbe9; border-radius:6px; font-family:inherit; font-size:13px; }
+  td input.ed:focus { outline:2px solid #0b3d91; background:#fff; }
+  td input.ed.dias { width:92px; text-align:center; }
+  td input.ed.bad { border-color:#c62828; background:#fde2e2; }
+  .pr { display:none; }
+  .st { display:inline-block; border-radius:10px; padding:2px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
+  .st.VENCIDA { background:#fde2e2; color:#b00020; } .st.ACABANDO { background:#ffe7cf; color:#a14b00; }
+  .st.VENCE { background:#fff3b0; color:#7a5c00; } .st.LIBERADA { background:#e3ecff; color:#0b3d91; }
+  .st.AQUISICAO { background:#eef0f3; color:#5a6a88; } .st.QUITADO { background:#d9f5e1; color:#167a3a; }
+  .neg { color:#b00020; } .parc { color:#8a94a8; font-size:11px; }
+  .vazio { text-align:center; color:#5a6a88; padding:24px; }
+  .abas { display:flex; gap:6px; margin-bottom:10px; }
+  .aba { padding:8px 14px; border-radius:8px; background:#e8eef9; color:#0b3d91; font-weight:700; cursor:pointer; border:0; font-size:14px; }
+  .aba.on { background:#0b3d91; color:#fff; }
+  #salvo { font-size:12px; color:#167a3a; min-width:90px; }
+  #imp-cab { display:none; }
+  .assin { display:none; gap:60px; margin-top:40px; font-size:12px; }
+  .assin div { border-top:1px solid #333; padding-top:4px; width:260px; text-align:center; }
+  .ck { width:18px; height:18px; cursor:pointer; accent-color:#0b3d91; }
+  th.ck-th { width:34px; }
+  #portao { position:fixed; inset:0; background:#0b3d91; display:flex; align-items:center; justify-content:center; z-index:50; padding:16px; }
+  #portao .card { width:min(420px,100%); }
+  #portao input { width:100%; padding:10px 12px; border:1px solid #c9d3e6; border-radius:8px; font-size:15px; margin:6px 0; font-family:inherit; }
+  #portao .err { color:#b00020; font-size:13px; min-height:18px; }
+  #nuvem { font-size:12px; color:#5a6a88; }
+  #nuvem.ok { color:#167a3a; } #nuvem.erro { color:#b00020; font-weight:700; }
+  #impressao { display:none; }
+  @media print {
+    @page { size:A4 landscape; margin:8mm; }
+    body { background:#fff; }
+    .wrap { max-width:none; padding:0; }
+    .wrap > *:not(.rg-cab):not(#impressao):not(.assin) { display:none !important; }
+    #portao { display:none !important; }
+    .rg-cab { box-shadow:none; border-radius:0; margin-bottom:4mm; }
+    .rg-logo { flex-basis:45mm; } .rg-ctl { flex-basis:55mm; font-size:9pt; } .rg-tit { font-size:14pt; }
+    #impressao { display:block; }
+    #impressao .tit { font-size:12pt; font-weight:800; color:#0b3d91; }
+    #impressao .meta { font-size:8.5pt; color:#333; margin:1mm 0 3mm; }
+    #impressao h4 { font-size:10pt; margin:3mm 0 1mm; break-after:avoid; page-break-after:avoid; }
+    #impressao table { width:100%; table-layout:fixed; border-collapse:collapse; font-size:8.3pt; }
+    #impressao th { background:#e8eef9 !important; color:#0b3d91; padding:1.2mm 1mm; border:0.2mm solid #b8c4dc; font-size:7.8pt; }
+    #impressao td { padding:1mm; border:0.2mm solid #d0d7e4; overflow-wrap:anywhere; word-break:break-word; vertical-align:top; }
+    #impressao tr { page-break-inside:avoid; break-inside:avoid; } #impressao thead { display:table-header-group; }
+    #impressao th, .st { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #impressao .st { font-size:7.5pt; padding:0.5mm 1.5mm; white-space:normal; }
+    .assin { display:flex !important; margin-top:12mm; }
+  }
+</style>
+</head>
+<body>
+<div id="portao">
+  <div class="card">
+    <h3 id="pt-tit">RG 25 - Controle de férias</h3>
+    <div class="info" id="pt-txt">Digite a senha do RG 25.</div>
+    <input type="password" id="pt-senha" placeholder="Senha" autocomplete="current-password">
+    <input type="password" id="pt-senha2" placeholder="Repita a senha" style="display:none" autocomplete="new-password">
+    <label class="info" style="display:flex;gap:6px;align-items:center;margin:4px 0 8px"><input type="checkbox" id="pt-lembrar" checked> Lembrar a senha neste computador</label>
+    <div class="err" id="pt-err"></div>
+    <button class="bt" id="pt-ok" style="width:100%">Entrar</button>
+  </div>
+</div>
+<div class="wrap">
+  <div class="rg-cab">
+    <div class="rg-logo"><img id="logo" alt="MIR"></div>
+    <div class="rg-tit">RG 25 - CONTROLE DE FÉRIAS</div>
+    <table class="rg-ctl">
+      <tr><th>Elaboração:</th><td>27/11/26</td></tr>
+      <tr><th>Revisão:</th><td>30/11/26</td></tr>
+      <tr><th>Nº da revisão:</th><td>01</td></tr>
+    </table>
+  </div>
+
+  <div class="card nao-imprime">
+    <div class="drop" id="drop">
+      <div class="linha">
+        <b style="color:#0b3d91">1.</b> Arraste aqui os PDFs do <b>Controle de férias</b> de cada unidade (CURITIBA.pdf, RIO_DO_SUL.pdf...) ou
+        <button class="bt" id="btPdf">Carregar PDFs</button>
+        <span style="flex:1"></span>
+        <button class="bt sec" id="btAbrirX" title="Traz os dias lançados de uma planilha RG 25 salva antes">Abrir RG 25 (Excel)</button>
+        <button class="bt sec" id="btSalvarX" title="Gera a planilha RG 25 com tudo o que está no painel">Salvar RG 25 (Excel)</button>
+      </div>
+      <input type="file" id="arqPdf" accept=".pdf" multiple style="display:none">
+      <input type="file" id="arqX" accept=".xlsx,.xls,.xlsm" style="display:none">
+      <div class="info" style="margin-top:6px"><b>2.</b> Na coluna amarela <b>Dias lançados</b> vá marcando os dias que a pessoa pega (ex.: <b>4+2+0,5</b>) — o saldo desconta na hora. Tudo fica <b>salvo no link</b>: quem abrir em outro computador vê o mesmo. PDF novo de uma unidade <b>substitui</b> o anterior (não duplica) e os dias lançados e anotações continuam.</div>
+      <div class="info" style="margin-top:4px"><span id="nuvem">conectando...</span> · <span id="ultima"></span></div>
+      <div class="info" id="progresso" style="color:#0b3d91;font-weight:600;margin-top:6px"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+  <div class="kpis nao-imprime" id="kpis"></div>
+
+  <div class="card nao-imprime">
+    <div class="abas">
+      <button class="aba on" data-aba="alerta">Alerta - próximos meses</button>
+      <button class="aba" data-aba="todos">Todos os períodos</button>
+    </div>
+    <div class="linha" style="margin-bottom:10px">
+      <select id="fUn"><option value="">Todas as unidades</option></select>
+      <select id="fDias"><option value="30">Próximos 30 dias</option><option value="60">Próximos 60 dias</option><option value="90" selected>Próximos 3 meses</option><option value="120">Próximos 4 meses</option><option value="180">Próximos 6 meses</option></select>
+      <input type="search" id="fBusca" placeholder="Buscar colaborador ou cadastro">
+      <span id="salvo"></span>
+      <span style="flex:1"></span>
+      <button class="bt sec" id="btPadrao" title="Marca para imprimir só as vencidas e as que vencem nos próximos 3 meses">🖨 Vencidas + 3 meses</button>
+      <button class="bt sec" id="btNenhum">Desmarcar todos</button>
+      <button class="bt" id="btImprimir">Imprimir marcados (<span id="nImp">0</span>)</button>
+    </div>
+    <div id="tabela"><div class="vazio">Carregue os PDFs do Controle de férias para ver o painel.</div></div>
+  </div>
+
+  <div id="impressao"></div>
+  <div class="assin" style="display:none"><div>Responsável RH</div><div>Presidente executivo</div><div>Diretora financeira</div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script type="module">
+import { auth, db } from '../firebase-config.js';
+import { LOGO } from '../veiculo-desligado/marca.js';
+import { signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { doc, getDoc, onSnapshot, runTransaction, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const $ = s => document.querySelector(s);
+$('#logo').src = LOGO;
+const K_UI = 'rg25_ui_v3', K_SENHA = 'rg25_senha_link', K_IMP = 'rg25_imprimir_v1';
+const REF = doc(db, 'rg25_ferias', 'dados');
+const DIA = 86400000;
+const hoje = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); })();
+let periodos = [], fontes = {}, lanc = {}, atual = {}, aba = 'alerta', filtroKpi = '', ultimosAvisos = [], ultimaCifra = '';
+let imp = {};                       // escolha manual de impressão: chave -> true/false (padrão: vencidas + 3 meses)
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = d => d ? `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}` : '';
+const agora = () => { const d = new Date(); return `${fmt(d)} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+const fD = n => (Math.round(n * 100) / 100).toLocaleString('pt-BR');
+const br = s => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
+const dBR = s => { const [d, m, y] = s.split('/').map(Number); return new Date(y, m - 1, d); };
+const chave = p => `${p.cad}|${fmt(new Date(p.venc))}`;
+function addMeses(d, n) { const r = new Date(d.getFullYear(), d.getMonth() + n, d.getDate()); if (r.getDate() !== d.getDate()) r.setDate(0); return r; }
+function somaExp(e) {
+  const s = String(e ?? '').replace(/\s/g, ''); if (!s) return 0;
+  if (!/^[-+]?\d+([.,]\d+)?([+-]\d+([.,]\d+)?)*$/.test(s)) return null;
+  return (s.match(/[-+]?\d+([.,]\d+)?/g) || []).reduce((t, x) => t + parseFloat(x.replace(',', '.')), 0);
+}
+// nome da unidade a partir do arquivo: "CURITIBA (1).pdf", "Curitiba 2.pdf", "Ferias_CURITIBA_11-2026.pdf" -> "Curitiba"
+function nomeUnidade(arq) {
+  let n = arq.replace(/\.pdf$/i, '').replace(/^[0-9a-f]{8}-/i, '')
+    .replace(/\(\s*\d+\s*\)/g, ' ').replace(/\b(controle|de|das|ferias|férias|relatorio|relatório|copia|cópia)\b/gi, ' ')
+    .replace(/\d{1,2}[._-]\d{2,4}([._-]\d{2,4})?/g, ' ').replace(/\b\d+\b/g, ' ')
+    .replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  const fix = { 'itajai': 'Itajaí', 'rio do sul': 'Rio do Sul', 'porto alegre': 'Porto Alegre', 'sao paulo': 'São Paulo' };
+  return fix[n] || n.replace(/(^|\s)\S/g, c => c.toUpperCase()) || 'Sem nome';
+}
+
+// ---------------------------------------------------------------- nuvem (cifrada com a senha)
+let chaveCripto = null, sal = null, pendLanc = new Set(), pendUns = new Set(), salvando = false, deNovo = false, tSalvar;
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const deB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+function b64Grande(u8) { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+async function derivar(senha, salU8) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salU8, iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function cifrar(obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, chaveCripto, new TextEncoder().encode(JSON.stringify(obj))));
+  return { cifra: b64Grande(c), iv: b64(iv), sal: b64(sal) };
+}
+async function decifrar(d) {
+  const p = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(d.iv) }, chaveCripto, deB64(d.cifra));
+  return JSON.parse(new TextDecoder().decode(p));
+}
+function nuvem(t, cl) { const el = $('#nuvem'); el.textContent = t; el.className = cl || ''; }
+function aplicarServidor(s) {        // dados do servidor + o que ainda não subiu deste PC
+  const locP = periodos, locF = fontes, locL = lanc;
+  periodos = (s.periodos || []).filter(p => !pendUns.has(p.un)).concat(locP.filter(p => pendUns.has(p.un)));
+  fontes = { ...(s.fontes || {}) }; for (const u of pendUns) { if (locF[u]) fontes[u] = locF[u]; else delete fontes[u]; }
+  lanc = { ...(s.lanc || {}) }; for (const k of pendLanc) if (locL[k]) lanc[k] = locL[k];
+  atual = s.atual || atual;
+}
+function agendarSalvar() { clearTimeout(tSalvar); nuvem('salvando...'); tSalvar = setTimeout(salvarNuvem, 900); }
+async function salvarNuvem() {
+  if (salvando) { deNovo = true; return; }
+  salvando = true;
+  const meusL = new Set(pendLanc), meusU = new Set(pendUns);
+  try {
+    await runTransaction(db, async tx => {
+      const snap = await tx.get(REF);
+      let s = { periodos: [], fontes: {}, lanc: {} };
+      if (snap.exists()) s = await decifrar(snap.data());
+      const novo = {
+        periodos: (s.periodos || []).filter(p => !meusU.has(p.un)).concat(periodos.filter(p => meusU.has(p.un))),
+        fontes: { ...(s.fontes || {}) }, lanc: { ...(s.lanc || {}) }, atual,
+      };
+      for (const u of meusU) { if (fontes[u]) novo.fontes[u] = fontes[u]; else delete novo.fontes[u]; }
+      for (const k of meusL) { if (lanc[k]) novo.lanc[k] = lanc[k]; else delete novo.lanc[k]; }
+      // a mesma pessoa/período nunca fica em duas unidades: vale a unidade carregada por último
+      const vistos = new Map();
+      for (const p of novo.periodos) { const k = chave(p), o = vistos.get(k); if (!o || (novo.fontes[p.un]?.ts || 0) >= (novo.fontes[o.un]?.ts || 0)) vistos.set(k, p); }
+      novo.periodos = [...vistos.values()];
+      const c = await cifrar(novo); ultimaCifra = c.cifra;
+      tx.set(REF, { ...c, atualizadoEm: serverTimestamp(), versao: 1 });
+    });
+    meusL.forEach(k => pendLanc.delete(k)); meusU.forEach(u => pendUns.delete(u));
+    nuvem('✓ salvo no link - ' + agora().slice(11), 'ok');
+  } catch (e) { console.error(e); nuvem('NÃO SALVOU: ' + (e.message || e) + ' - confira a internet; vou tentar de novo.', 'erro'); setTimeout(agendarSalvar, 8000); }
+  salvando = false;
+  if (deNovo) { deNovo = false; agendarSalvar(); }
+}
+let renderPendente = false;
+function ouvirServidor() {
+  onSnapshot(REF, async snap => {
+    if (!snap.exists() || snap.metadata?.hasPendingWrites || snap.data().cifra === ultimaCifra) return;
+    try { aplicarServidor(await decifrar(snap.data())); }
+    catch (e) { nuvem('não consegui abrir os dados (senha trocada?) - recarregue a página', 'erro'); return; }
+    montarUnidades();
+    if (document.activeElement && document.activeElement.classList.contains('ed')) renderPendente = true; else render();
+  }, e => nuvem('sem conexão com o link: ' + e.message, 'erro'));
+}
+document.addEventListener('focusout', () => { if (renderPendente) { renderPendente = false; setTimeout(() => { if (!document.activeElement?.classList?.contains('ed')) render(); }, 50); } });
+
+// ---------------------------------------------------------------- portão (senha)
+let existeDoc = false, docInicial = null;
+async function abrirPortao() {
+  await new Promise(ok => { const off = onAuthStateChanged(auth, u => { if (u) { off(); ok(); } }); signInAnonymously(auth).catch(e => { $('#pt-err').textContent = 'Sem acesso ao servidor: ' + e.message; }); });
+  const snap = await getDoc(REF); existeDoc = snap.exists(); docInicial = existeDoc ? snap.data() : null;
+  if (!existeDoc) {
+    $('#pt-tit').textContent = 'RG 25 - primeiro acesso';
+    $('#pt-txt').innerHTML = 'Crie a <b>senha do RG 25</b>. Ela vale para todos os computadores que abrirem este link — passe só para quem pode ver o controle de férias.';
+    $('#pt-senha2').style.display = ''; $('#pt-ok').textContent = 'Criar e entrar';
+  } else {
+    const lembrada = localStorage.getItem(K_SENHA);
+    if (lembrada && await tentar(lembrada, true)) return;
+  }
+  $('#pt-senha').focus();
+}
+async function tentar(senha, silencioso) {
+  try {
+    if (existeDoc) {
+      sal = deB64(docInicial.sal); chaveCripto = await derivar(senha, sal);
+      aplicarServidor(await decifrar(docInicial));
+    } else {
+      sal = crypto.getRandomValues(new Uint8Array(16)); chaveCripto = await derivar(senha, sal);
+      await setDoc(REF, { ...(await cifrar({ periodos: [], fontes: {}, lanc: {}, atual: {} })), atualizadoEm: serverTimestamp(), versao: 1 });
+      existeDoc = true;
+    }
+  } catch (e) { if (!silencioso) $('#pt-err').textContent = 'Senha incorreta.'; chaveCripto = null; return false; }
+  if ($('#pt-lembrar').checked || silencioso) localStorage.setItem(K_SENHA, senha); else localStorage.removeItem(K_SENHA);
+  $('#portao').style.display = 'none';
+  nuvem('✓ conectado - os dados ficam salvos no link', 'ok');
+  montarUnidades(); if (window.__unUI && [...$('#fUn').options].some(o => o.value === window.__unUI)) $('#fUn').value = window.__unUI;
+  render([]); ouvirServidor();
+  return true;
+}
+$('#pt-ok').onclick = async () => {
+  const s = $('#pt-senha').value;
+  if (!existeDoc) {
+    if (s.length < 6) { $('#pt-err').textContent = 'Use pelo menos 6 caracteres.'; return; }
+    if (s !== $('#pt-senha2').value) { $('#pt-err').textContent = 'As duas senhas não são iguais.'; return; }
+  }
+  $('#pt-ok').disabled = true; $('#pt-err').textContent = ''; await tentar(s); $('#pt-ok').disabled = false;
+};
+['#pt-senha', '#pt-senha2'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') $('#pt-ok').click(); }));
+
+// ---------------------------------------------------------------- PDFs
+const RE_LINHA = /^(\d+)\s+(.+?)\s+(?:(\d{2}\/\d{2}\/\d{4})\s+)?(\d{2}\/\d{2}\/\d{4})\s+(\d{2}\/\d{2}\/\d{4})\s+(-?[\d.]*,\d+)\s+(-?[\d.]*,\d+)\s+(\d+)\s+(-?[\d.]*,\d+)\s+(\d+)\s+(\S+)/;
+let workerPronto = null;
+function prepararWorker() {
+  if (!workerPronto) workerPronto = fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js').then(r => r.text())
+    .then(t => { pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t], { type: 'text/javascript' })); });
+  return workerPronto;
+}
+async function lerPdf(f) {
+  await prepararWorker();
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  const out = []; let temTexto = false;
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const tc = await (await pdf.getPage(p)).getTextContent();
+    if (tc.items.some(i => i.str.trim())) temTexto = true;
+    const porY = {};
+    for (const it of tc.items) { const y = Math.round(it.transform[5]); (porY[y] = porY[y] || []).push(it); }
+    for (const y of Object.keys(porY).sort((a, b) => b - a)) {
+      const t = porY[y].sort((a, b) => a.transform[4] - b.transform[4]).map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+      const m = t.match(RE_LINHA);
+      if (m) out.push({ cad: +m[1], nome: m[2].trim(), ini: dBR(m[4]).getTime(), venc: dBR(m[5]).getTime(),
+                        direito: br(m[6]), debito: br(m[7]), saldoFolha: br(m[9]), avos: +m[10], sit: m[11] });
+    }
+  }
+  if (!temTexto) return await lerPdfPorImagem(pdf, f.name);
+  if (!out.length) throw new Error('não achei as linhas do Controle de férias neste PDF.');
+  return out;
+}
+let _tesseract = null;
+function carregarScript(src) { return new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => erro(new Error('sem internet para baixar o leitor de imagem')); document.head.appendChild(s); }); }
+async function lerPdfPorImagem(pdf, nomeArq) {
+  avisoProgresso(`${nomeArq}: o PDF é imagem - lendo as letras (pode levar 1 minuto)...`);
+  if (!window.Tesseract) await carregarScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  if (!_tesseract) _tesseract = await Tesseract.createWorker('por', 1, {
+    workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+    corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1' });
+  const out = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    avisoProgresso(`${nomeArq}: lendo a página ${p} de ${pdf.numPages} por imagem...`);
+    const page = await pdf.getPage(p), vp = page.getViewport({ scale: 4 });
+    const cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    const { data } = await _tesseract.recognize(cv);
+    for (const linha of data.text.split('\n')) {
+      let t = linha.replace(/\s+/g, ' ').replace(/(\d)\s*[\/|]\s*(\d)/g, '$1/$2').trim(), m = t.match(RE_LINHA);
+      if (!m) {
+        t = t.replace(/(\d{2}\/\d{2}\/\d{4}) (\d{1,2})(\d{2}) /, '$1 $2,$3 ').replace(/ (\d{1,2})(\d{2}) (\d{2}) (\S+)$/, ' $1,$2 $3 $4');
+        m = t.match(RE_LINHA);
+      }
+      if (!m) { if (/\d{2}\/\d{2}\/\d{4}/.test(t)) console.warn('OCR nao entendi:', t); continue; }
+      const direito = br(m[6]), debito = br(m[7]), saldo = br(m[9]);
+      out.push({ cad: +m[1], nome: m[2].replace(/[^A-Za-zÀ-ÿ ]/g, '').replace(/\s+/g, ' ').trim(), ini: dBR(m[4]).getTime(), venc: dBR(m[5]).getTime(),
+                 direito, debito, saldoFolha: saldo, avos: +m[10], sit: m[11], ocr: true });
+    }
+  }
+  avisoProgresso('');
+  if (!out.length) throw new Error('não consegui ler as linhas deste PDF (nem por imagem).');
+  return out;
+}
+function avisoProgresso(t) { const el = document.getElementById('progresso'); if (el) el.textContent = t; }
+async function carregarPdfs(files) {
+  const chips = [];
+  for (const f of files) {
+    try {
+      avisoProgresso(`Lendo ${f.name}...`);
+      const linhas = await lerPdf(f);
+      // qual unidade é: pelo nome do arquivo; se os cadastros forem os de uma unidade já carregada, é ela (não duplica)
+      let un = nomeUnidade(f.name);
+      const cads = new Set(linhas.map(l => l.cad));
+      let melhor = null, mx = 0;
+      for (const u of new Set(periodos.map(p => p.un))) {
+        const cu = new Set(periodos.filter(p => p.un === u).map(p => p.cad));
+        const comum = [...cads].filter(c => cu.has(c)).length, frac = comum / Math.min(cads.size, cu.size || 1);
+        if (frac > mx) { mx = frac; melhor = u; }
+      }
+      if (melhor && mx >= 0.5) un = melhor;
+      const novos = new Set(linhas.map(l => chave(l)));
+      const antes = periodos.filter(p => p.un === un).length;
+      // substitui a unidade inteira e tira da(s) outra(s) unidade(s) quem agora está nesta (sem duplicar)
+      const outrasUns = new Set(periodos.filter(p => p.un !== un && novos.has(chave(p))).map(p => p.un));
+      periodos = periodos.filter(p => p.un !== un && !novos.has(chave(p))).concat(linhas.map(l => ({ ...l, un })));
+      fontes[un] = { ocr: linhas.some(l => l.ocr), arq: f.name, qtd: linhas.length, quando: agora(), ts: Date.now() };
+      pendUns.add(un); outrasUns.forEach(u => pendUns.add(u));
+      atual = { quando: agora(), arq: f.name, un };
+      chips.push(`<span class="chip">${esc(f.name)} → ${esc(un)}: ${antes ? `atualizado (${antes} → ${linhas.length} períodos)` : `${linhas.length} períodos`}</span>`);
+    } catch (e) { chips.push(`<span class="chip err">${esc(f.name)}: ${esc(e.message)}</span>`); }
+  }
+  avisoProgresso('');
+  montarUnidades(); render(chips); agendarSalvar();
+}
+
+// ---------------------------------------------------------------- Excel RG 25
+function serial(v) {
+  if (typeof v === 'number') { const p = XLSX.SSF.parse_date_code(v); return p ? new Date(p.y, p.m - 1, p.d) : null; }
+  if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  if (typeof v === 'string' && /\d{1,2}\/\d{1,2}\/\d{2,4}/.test(v)) { const [d, m, y] = v.match(/\d+/g).map(Number); return new Date(y < 100 ? y + 2000 : y, m - 1, d); }
+  return null;
+}
+async function abrirExcel(f) {
+  if (!periodos.length) { render([`<span class="chip err">Carregue os PDFs primeiro e depois abra o Excel.</span>`]); return; }
+  const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+  const ws = wb.Sheets['RG 25'] || wb.Sheets[wb.SheetNames[0]];
+  const L = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+  const ih = L.findIndex(r => r.some(c => typeof c === 'string' && c.trim().toLowerCase() === 'colaborador'));
+  if (ih < 0) { render([`<span class="chip err">Não é uma planilha RG 25 (sem coluna Colaborador).</span>`]); return; }
+  const H = L[ih].map(c => String(c ?? '').toLowerCase().replace(/\s+/g, ' ').trim());
+  const col = t => H.findIndex(h => h.startsWith(t));
+  const cCad = col('cadastro'), cVen = col('vencimento'), cLan = col('dias lançados'), cPer = col('períodos'), cObs = col('observa');
+  const gozos = H.map((h, i) => h.startsWith('gozo') ? i : -1).filter(i => i >= 0);
+  const porChave = Object.fromEntries(periodos.map(p => [chave(p), p]));
+  let ok = 0, fora = 0, tirados = 0;
+  for (const r of L.slice(ih + 1)) {
+    const v = serial(r[cVen]); if (!v || r[cCad] == null) continue;
+    const k = `${r[cCad]}|${fmt(v)}`, p = porChave[k];
+    if (!p) { fora++; continue; }
+    let partes;
+    if (cLan >= 0 && r[cLan] != null && r[cLan] !== '') partes = String(r[cLan]).match(/[-+]?\d+([.,]\d+)?/g) || [];
+    else partes = gozos.map(i => r[i]).filter(x => x !== null && x !== '' && +x !== 0).map(x => String(x).replace('.', ','));
+    if (p.debito > 0 && cLan < 0) {
+      const i = partes.findIndex(x => Math.abs(parseFloat(x.replace(',', '.')) - p.debito) < 0.01);
+      if (i >= 0) { partes.splice(i, 1); tirados++; }
+    }
+    const exp = partes.map((x, i) => (i && !x.startsWith('-') && !x.startsWith('+') ? '+' : '') + x).join('');
+    lanc[k] = { exp, per: cPer >= 0 ? (r[cPer] ?? '') : '', obs: cObs >= 0 ? (r[cObs] ?? '') : '' };
+    pendLanc.add(k);
+    if (exp || lanc[k].per || lanc[k].obs) ok++;
+  }
+  agendarSalvar();
+  render([`<span class="chip">${esc(f.name)}: ${ok} períodos com lançamentos/anotações trazidos${fora ? ` · ${fora} linhas sem período aberto nos PDFs carregados (ignoradas)` : ''}${tirados ? ` · ${tirados} férias que já estão no Débito da folha não foram contadas 2x` : ''}</span>`]);
+}
+function salvarExcel() {
+  const janela = +$('#fDias').value;
+  const lista = periodos.map(p => calcular(p, janela)).sort((a, b) => a.un.localeCompare(b.un) || a.nome.localeCompare(b.nome) || a.venc - b.venc);
+  const cab = ['Unidade', 'Cadastro', 'Colaborador', 'Início', 'Vencimento', 'Limite p/ gozar', 'Direito', 'Débito (folha)', 'Dias lançados', 'Total lançado', 'Saldo', 'Iniciar até', 'Situação', 'Períodos gozados (datas)', 'Observação'];
+  const aoa = [['RG 25 - CONTROLE DE FÉRIAS'], ['Elaboração: 27/11/26   Revisão: 30/11/26   Nº da revisão: 01'], [`Atualizado em ${agora()} · PDFs da folha: ${Object.entries(fontes).map(([u, f]) => `${u} (${f.quando})`).join(', ')}`], [], cab];
+  const xd = d => d ? { t: 'n', v: (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / DIA, z: 'dd/mm/yyyy' } : '';
+  for (const l of lista) aoa.push([l.un, l.cad, l.nome, xd(new Date(l.ini)), xd(l.vencD), xd(l.limite), l.direito, l.debito, l.exp, l.lancado ?? '', l.saldo, xd(l.iniciar), NOME_SIT[l.sit], l.per, l.obs]);
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = [18, 9, 36, 11, 11, 13, 8, 9, 14, 9, 8, 11, 24, 40, 34].map(w => ({ wch: w }));
+  ws['!autofilter'] = { ref: `A5:O${aoa.length}` };
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'RG 25');
+  XLSX.writeFile(wb, `RG 25 - Controle de férias - atualizado em ${fmt(hoje).replace(/\//g, '-')}.xlsx`);
+}
+
+// ---------------------------------------------------------------- cálculo e tela
+const NOME_SIT = { VENCIDA: 'Vencida - risco de dobra', ACABANDO: 'Prazo para gozar acabando', VENCE: 'Vence (completa o período)',
+                   LIBERADA: 'Liberada p/ gozo', AQUISICAO: 'Em aquisição', QUITADO: 'Quitado' };
+const ORDEM = ['VENCIDA', 'ACABANDO', 'VENCE', 'LIBERADA', 'AQUISICAO', 'QUITADO'];
+const URGENTE = ['VENCIDA', 'ACABANDO', 'VENCE'];
+function calcular(p, janela) {
+  const L = lanc[chave(p)] || {};
+  const lancado = somaExp(L.exp);
+  const vencD = new Date(p.venc), limite = addMeses(vencD, 12);
+  const saldo = Math.round((p.direito - p.debito - (lancado || 0)) * 100) / 100;
+  const ate = new Date(hoje.getTime() + janela * DIA);
+  const completo = vencD < hoje;
+  let sit;
+  if (completo && saldo <= 0) sit = 'QUITADO';
+  else if (limite < hoje) sit = 'VENCIDA';
+  else if (limite <= ate) sit = 'ACABANDO';
+  else if (completo) sit = 'LIBERADA';
+  else if (vencD <= ate) sit = 'VENCE';
+  else sit = 'AQUISICAO';
+  const iniciar = completo && saldo > 0 ? new Date(limite.getTime() - Math.ceil(saldo) * DIA) : null;
+  return { ...p, vencD, limite, lancado, saldo, iniciar, sit, completo, exp: L.exp || '', per: L.per || '', obs: L.obs || '' };
+}
+// padrão de impressão: vencidas e as que vencem / acabam o prazo nos próximos 3 meses
+const padraoImp = p => URGENTE.includes(calcular(p, 90).sit);
+const vaiImprimir = p => { const k = chave(p); return k in imp ? imp[k] : padraoImp(p); };
+function guardarImp() { try { localStorage.setItem(K_IMP, JSON.stringify(imp)); } catch (e) {} }
+function contarImp() { const un = $('#fUn').value; $('#nImp').textContent = periodos.filter(p => (!un || p.un === un) && vaiImprimir(p)).length; }
+function montarUnidades() {
+  const uns = [...new Set(periodos.map(p => p.un))].sort((a, b) => a.localeCompare(b));
+  const at = $('#fUn').value;
+  $('#fUn').innerHTML = '<option value="">Todas as unidades</option>' + uns.map(u => `<option>${esc(u)}</option>`).join('');
+  if (uns.includes(at)) $('#fUn').value = at;
+}
+function salvarUI() { try { localStorage.setItem(K_UI, JSON.stringify({ un: $('#fUn').value, dias: $('#fDias').value, aba })); } catch (e) {} }
+function desenharKpis(todos, rotJ) {
+  const cont = s => todos.filter(l => l.sit === s).length;
+  const k = [['VENCIDA', 'verm', 'Vencidas (risco de dobra)'], ['ACABANDO', 'lar', `Prazo acabando (${rotJ})`], ['VENCE', 'ama', `Vencem em ${rotJ}`], ['', 'azu', 'Colaboradores']];
+  $('#kpis').innerHTML = k.map(([s, cl, t]) => `<div class="kpi ${cl} ${s && filtroKpi === s ? 'sel' : ''}" data-s="${s}"><div class="n">${s ? cont(s) : new Set(todos.map(l => l.un + l.cad)).size}</div><div class="t" title="${t}">${t}</div></div>`).join('');
+  document.querySelectorAll('.kpi').forEach(el => el.onclick = () => { const s = el.dataset.s; filtroKpi = filtroKpi === s ? '' : s; if (s) { aba = 'alerta'; marcarAba(); } render(); });
+}
+function atualizarKpis() {
+  const janela = +$('#fDias').value, un = $('#fUn').value;
+  desenharKpis(periodos.map(p => calcular(p, janela)).filter(l => !un || l.un === un), janela === 90 ? '3 meses' : janela + ' dias');
+}
+function render(avisos) {
+  if (avisos !== undefined && avisos.length) ultimosAvisos = avisos;
+  $('#chips').innerHTML = Object.entries(fontes).sort().map(([u, f]) => `<span class="chip" ${f.ocr ? 'title="Este PDF era imagem: os dados foram lidos por OCR. Confira os nomes."' : ''}>${esc(u)}: ${f.qtd} períodos · ${esc(f.quando)}${f.ocr ? ' · lido por imagem' : ''}</span>`).join('') + ultimosAvisos.join('');
+  $('#ultima').textContent = atual.quando ? `Última atualização: ${atual.quando} (${atual.arq})` : '';
+  const janela = +$('#fDias').value, un = $('#fUn').value, busca = $('#fBusca').value.trim().toLowerCase();
+  const todos = periodos.map(p => calcular(p, janela)).filter(l => !un || l.un === un);
+  const rotJ = janela === 90 ? '3 meses' : janela + ' dias';
+  desenharKpis(todos, rotJ); contarImp();
+  let lista = todos.filter(l => !busca || l.nome.toLowerCase().includes(busca) || String(l.cad).includes(busca));
+  if (aba === 'alerta') lista = lista.filter(l => URGENTE.includes(l.sit) && (!filtroKpi || l.sit === filtroKpi));
+  lista.sort((a, b) => ORDEM.indexOf(a.sit) - ORDEM.indexOf(b.sit) || (a.sit === 'VENCE' ? a.vencD - b.vencD : a.limite - b.limite) || a.nome.localeCompare(b.nome));
+  if (!lista.length) { $('#tabela').innerHTML = `<div class="vazio">${periodos.length ? 'Nenhum colaborador nessa situação. 👍' : 'Carregue os PDFs do Controle de férias para ver o painel.'}</div>`; return; }
+  const cab = `<thead><tr><th class="c ck-th" title="Imprimir">🖨</th><th>Colaborador</th><th>Unidade</th><th class="c">Cad.</th><th class="c">Início</th><th class="c">Vencimento</th><th class="c">Limite p/ gozar</th><th class="c">Direito</th><th class="c">Débito (folha)</th><th class="c">Dias lançados</th><th class="c">Saldo</th><th class="c">Iniciar até</th><th>Situação</th><th>Períodos gozados / observação</th></tr></thead>`;
+  const linha = l => `<tr data-k="${esc(chave(l))}"><td class="c"><input type="checkbox" class="ck" ${vaiImprimir(l) ? 'checked' : ''} title="Imprimir esta linha"></td><td><b>${esc(l.nome)}</b></td><td>${esc(l.un)}</td><td class="c">${l.cad}</td>
+    <td class="c n">${fmt(new Date(l.ini))}</td><td class="c n">${fmt(l.vencD)}</td><td class="c n">${fmt(l.limite)}</td>
+    <td class="c">${fD(l.direito)}${l.completo ? '' : `<div class="parc">${l.avos}/12 avos</div>`}</td><td class="c">${l.debito ? fD(l.debito) : ''}</td>
+    <td class="c"><input class="ed dias ${l.lancado === null ? 'bad' : ''}" data-c="exp" value="${esc(l.exp)}" placeholder="ex.: 4+2"></td>
+    <td class="c sal ${l.saldo < 0 ? 'neg' : ''}"><b>${fD(l.saldo)}</b></td><td class="c n ini">${l.iniciar ? fmt(l.iniciar) : ''}</td>
+    <td class="sit"><span class="st ${l.sit}">${NOME_SIT[l.sit]}</span></td>
+    <td><input class="ed" data-c="per" value="${esc(l.per)}" placeholder="datas / observação"></td></tr>`;
+  let html = '';
+  if (aba === 'alerta') {
+    for (const s of ORDEM) { const g = lista.filter(l => l.sit === s); if (g.length) html += `<h3 style="margin:14px 0 6px">${NOME_SIT[s]} (${g.length})</h3><table>${cab}${g.map(linha).join('')}</table>`; }
+  } else html = `<table>${cab}${lista.map(linha).join('')}</table>`;
+  $('#tabela').innerHTML = html;
+}
+// relatório impresso: só as linhas marcadas, numa folha A4 deitada sem cortar
+function montarImpressao() {
+  const un = $('#fUn').value;
+  const lista = periodos.filter(p => (!un || p.un === un) && vaiImprimir(p)).map(p => calcular(p, 90))
+    .sort((a, b) => ORDEM.indexOf(a.sit) - ORDEM.indexOf(b.sit) || a.limite - b.limite || a.nome.localeCompare(b.nome));
+  const col = '<colgroup><col style="width:21%"><col style="width:9%"><col style="width:5%"><col style="width:7.5%"><col style="width:7.5%"><col style="width:5%"><col style="width:5%"><col style="width:7%"><col style="width:5%"><col style="width:7.5%"><col style="width:20.5%"></colgroup>';
+  const cab = '<thead><tr><th>Colaborador</th><th>Unidade</th><th>Cad.</th><th>Vencimento</th><th>Limite p/ gozar</th><th>Direito</th><th>Débito</th><th>Dias lançados</th><th>Saldo</th><th>Iniciar até</th><th>Períodos gozados / observação</th></tr></thead>';
+  let html = `<div class="tit">Férias vencidas e a vencer${un ? ' - ' + esc(un) : ''}</div><div class="meta">Emitido em ${agora()} · ${lista.length} período(s) · folha: ${Object.entries(fontes).filter(([u]) => !un || u === un).map(([u, f]) => `${esc(u)} ${esc(f.quando.slice(0, 10))}`).join(', ')}</div>`;
+  for (const s of ORDEM) {
+    const g = lista.filter(l => l.sit === s); if (!g.length) continue;
+    html += `<h4><span class="st ${s}">${NOME_SIT[s]}</span> (${g.length})</h4><table>${col}${cab}<tbody>${g.map(l => `<tr><td><b>${esc(l.nome)}</b></td><td>${esc(l.un)}</td><td>${l.cad}</td><td>${fmt(l.vencD)}</td><td>${fmt(l.limite)}</td><td>${fD(l.direito)}</td><td>${l.debito ? fD(l.debito) : ''}</td><td>${esc(l.exp)}</td><td><b>${fD(l.saldo)}</b></td><td>${l.iniciar ? fmt(l.iniciar) : ''}</td><td>${esc(l.per)}${l.obs ? ' · ' + esc(l.obs) : ''}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (!lista.length) html += '<p>Nenhuma linha marcada para imprimir.</p>';
+  $('#impressao').innerHTML = html;
+}
+window.addEventListener('beforeprint', montarImpressao);
+
+let tSalvo;
+$('#tabela').addEventListener('input', e => {
+  const inp = e.target; if (!inp.classList.contains('ed')) return;
+  const k = inp.closest('tr').dataset.k; lanc[k] = { ...(lanc[k] || {}), [inp.dataset.c]: inp.value, ts: Date.now() };
+  pendLanc.add(k); agendarSalvar();
+  if (inp.dataset.c === 'exp') {
+    const p = periodos.find(x => chave(x) === k), l = calcular(p, +$('#fDias').value), tr = inp.closest('tr');
+    inp.classList.toggle('bad', l.lancado === null);
+    tr.querySelector('.sal').innerHTML = `<b>${fD(l.saldo)}</b>`; tr.querySelector('.sal').classList.toggle('neg', l.saldo < 0);
+    tr.querySelector('.ini').textContent = l.iniciar ? fmt(l.iniciar) : '';
+    tr.querySelector('.sit').innerHTML = `<span class="st ${l.sit}">${NOME_SIT[l.sit]}</span>`;
+  }
+  $('#salvo').textContent = '✎'; clearTimeout(tSalvo); tSalvo = setTimeout(() => $('#salvo').textContent = '', 1500);
+});
+$('#tabela').addEventListener('change', e => {
+  if (e.target.classList.contains('ck')) { imp[e.target.closest('tr').dataset.k] = e.target.checked; guardarImp(); contarImp(); return; }
+  if (e.target.classList.contains('ed')) atualizarKpis();
+});
+function marcarAba() { document.querySelectorAll('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === aba)); }
+
+$('#btPdf').onclick = () => $('#arqPdf').click();
+$('#arqPdf').onchange = e => { carregarPdfs([...e.target.files]); e.target.value = ''; };
+$('#btAbrirX').onclick = () => $('#arqX').click();
+$('#arqX').onchange = e => { if (e.target.files[0]) abrirExcel(e.target.files[0]); e.target.value = ''; };
+$('#btSalvarX').onclick = salvarExcel;
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => {
+  const fs = [...e.dataTransfer.files];
+  const pdfs = fs.filter(f => /\.pdf$/i.test(f.name)), xl = fs.find(f => /\.xls[xm]?$/i.test(f.name));
+  (async () => { if (pdfs.length) await carregarPdfs(pdfs); if (xl) await abrirExcel(xl); })();
+});
+document.querySelectorAll('.aba').forEach(b => b.onclick = () => { aba = b.dataset.aba; filtroKpi = ''; marcarAba(); salvarUI(); render(); });
+['#fUn', '#fDias'].forEach(s => $(s).onchange = () => { salvarUI(); render(); });
+$('#fBusca').oninput = () => render();
+$('#btImprimir').onclick = () => { montarImpressao(); window.print(); };
+$('#btPadrao').onclick = () => { imp = {}; guardarImp(); render(); };
+$('#btNenhum').onclick = () => { const un = $('#fUn').value; periodos.filter(p => !un || p.un === un).forEach(p => imp[chave(p)] = false); guardarImp(); render(); };
+
+try { imp = JSON.parse(localStorage.getItem(K_IMP) || '{}'); } catch (e) {}
+try { const u = JSON.parse(localStorage.getItem(K_UI) || '{}'); if (u.dias) $('#fDias').value = u.dias; if (u.aba) aba = u.aba; marcarAba(); window.__unUI = u.un; } catch (e) {}
+abrirPortao();
+</script>
+</body>
+</html>
