@@ -47,6 +47,10 @@
   td input.ed { width:100%; padding:5px 6px; border:1px solid #e3c96b; background:#fffbe9; border-radius:6px; font-family:inherit; font-size:13px; }
   td input.ed:focus { outline:2px solid #0b3d91; background:#fff; }
   td input.ed.dias { width:92px; text-align:center; }
+  #tabela { overflow-x:auto; }
+  td.obs-td { min-width:230px; width:24%; }
+  td textarea.ed.obs { width:100%; padding:5px 6px; border:1px solid #e3c96b; background:#fffbe9; border-radius:6px; font-family:inherit; font-size:13px; line-height:1.35; resize:vertical; overflow:hidden; min-height:30px; display:block; overflow-wrap:anywhere; word-break:break-word; white-space:pre-wrap; }
+  td textarea.ed.obs:focus { outline:2px solid #0b3d91; background:#fff; }
   td input.ed.bad { border-color:#c62828; background:#fde2e2; }
   .pr { display:none; }
   .st { display:inline-block; border-radius:10px; padding:2px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
@@ -575,19 +579,29 @@ function render(avisos) {
   if (aba === 'alerta') lista = lista.filter(l => URGENTE.includes(l.sit) && (!filtroKpi || l.sit === filtroKpi));
   lista.sort((a, b) => ORDEM.indexOf(a.sit) - ORDEM.indexOf(b.sit) || (a.sit === 'VENCE' ? a.vencD - b.vencD : a.limite - b.limite) || a.nome.localeCompare(b.nome));
   if (!lista.length) { $('#tabela').innerHTML = `<div class="vazio">${periodos.length ? 'Nenhum colaborador nessa situação. 👍' : 'Carregue os PDFs do Controle de férias para ver o painel.'}</div>`; return; }
-  const cab = `<thead><tr><th class="c ck-th" title="Imprimir">🖨</th><th>Colaborador</th><th>Unidade</th><th class="c">Cad.</th><th class="c">Início</th><th class="c">Vencimento</th><th class="c">Limite p/ gozar</th><th class="c">Direito</th><th class="c">Débito (folha)</th><th class="c">Dias lançados</th><th class="c">Saldo</th><th class="c">Iniciar até</th><th>Situação</th><th>Períodos gozados / observação</th></tr></thead>`;
+  const cab = `<thead><tr><th class="c ck-th" title="Marcar / desmarcar todos deste grupo para imprimir"><input type="checkbox" class="ck ckall"></th><th>Colaborador</th><th>Unidade</th><th class="c">Cad.</th><th class="c">Início</th><th class="c">Vencimento</th><th class="c">Limite p/ gozar</th><th class="c">Direito</th><th class="c">Débito (folha)</th><th class="c">Dias lançados</th><th class="c">Saldo</th><th class="c">Iniciar até</th><th>Situação</th><th>Períodos gozados / observação</th></tr></thead>`;
   const linha = l => `<tr data-k="${esc(chave(l))}"><td class="c"><input type="checkbox" class="ck" ${vaiImprimir(l) ? 'checked' : ''} title="Imprimir esta linha"></td><td><b>${esc(l.nome)}</b></td><td>${esc(l.un)}</td><td class="c">${l.cad}</td>
     <td class="c n">${fmt(new Date(l.ini))}</td><td class="c n">${fmt(l.vencD)}</td><td class="c n">${fmt(l.limite)}</td>
     <td class="c">${fD(l.direito)}${l.completo ? '' : `<div class="parc">${l.avos}/12 avos</div>`}</td><td class="c">${l.debito ? fD(l.debito) : ''}</td>
     <td class="c"><input class="ed dias ${l.lancado === null ? 'bad' : ''}" data-c="exp" value="${esc(l.exp)}" placeholder="ex.: 4+2"></td>
     <td class="c sal ${l.saldo < 0 ? 'neg' : ''}"><b>${fD(l.saldo)}</b></td><td class="c n ini">${l.iniciar ? fmt(l.iniciar) : ''}</td>
     <td class="sit"><span class="st ${l.sit}">${NOME_SIT[l.sit]}</span></td>
-    <td><input class="ed" data-c="per" value="${esc(l.per)}" placeholder="datas / observação"></td></tr>`;
+    <td class="obs-td"><textarea class="ed obs" data-c="per" rows="1" placeholder="datas / observação">${esc(l.per)}</textarea></td></tr>`;
   let html = '';
   if (aba === 'alerta') {
     for (const s of ORDEM) { const g = lista.filter(l => l.sit === s); if (g.length) html += `<h3 style="margin:14px 0 6px">${NOME_SIT[s]} (${g.length})</h3><table>${cab}${g.map(linha).join('')}</table>`; }
   } else html = `<table>${cab}${lista.map(linha).join('')}</table>`;
   $('#tabela').innerHTML = html;
+  acertarCkAll(); ajustarObs();
+}
+function ajustarObs(el) {   // a caixa de observação cresce para mostrar todo o texto
+  (el ? [el] : document.querySelectorAll('#tabela textarea.obs')).forEach(t => { t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; });
+}
+function acertarCkAll() {   // caixa do cabeçalho: marcada se todos do grupo estão marcados, "meio" se só alguns
+  document.querySelectorAll('#tabela table').forEach(t => {
+    const cs = [...t.querySelectorAll('tbody .ck, tr[data-k] .ck')], n = cs.filter(c => c.checked).length, all = t.querySelector('.ckall');
+    if (!all) return; all.checked = cs.length > 0 && n === cs.length; all.indeterminate = n > 0 && n < cs.length;
+  });
 }
 // relatório impresso: só as linhas marcadas, numa folha A4 deitada sem cortar
 function montarImpressao() {
@@ -609,6 +623,7 @@ window.addEventListener('beforeprint', montarImpressao);
 let tSalvo;
 $('#tabela').addEventListener('input', e => {
   const inp = e.target; if (!inp.classList.contains('ed')) return;
+  if (inp.tagName === 'TEXTAREA') ajustarObs(inp);
   const k = inp.closest('tr').dataset.k; lanc[k] = { ...(lanc[k] || {}), [inp.dataset.c]: inp.value, ts: Date.now() };
   pendLanc.add(k); agendarSalvar();
   if (inp.dataset.c === 'exp') {
@@ -621,7 +636,11 @@ $('#tabela').addEventListener('input', e => {
   $('#salvo').textContent = '✎'; clearTimeout(tSalvo); tSalvo = setTimeout(() => $('#salvo').textContent = '', 1500);
 });
 $('#tabela').addEventListener('change', e => {
-  if (e.target.classList.contains('ck')) { imp[e.target.closest('tr').dataset.k] = e.target.checked; guardarImp(); contarImp(); return; }
+  if (e.target.classList.contains('ckall')) {
+    e.target.closest('table').querySelectorAll('tr[data-k] .ck').forEach(c => { c.checked = e.target.checked; imp[c.closest('tr').dataset.k] = c.checked; });
+    guardarImp(); contarImp(); acertarCkAll(); return;
+  }
+  if (e.target.classList.contains('ck')) { imp[e.target.closest('tr').dataset.k] = e.target.checked; guardarImp(); contarImp(); acertarCkAll(); return; }
   if (e.target.classList.contains('ed')) atualizarKpis();
 });
 function marcarAba() { document.querySelectorAll('.aba').forEach(b => b.classList.toggle('on', b.dataset.aba === aba)); }
