@@ -172,6 +172,20 @@ body.qc-sidebar-recolhida .qc-sidebar-colapsar { left: 0; }
 body.qc-sidebar-recolhida .qc-sidebar { transform: translateX(-100%); }
 body.qc-sidebar-recolhida .qc-main { margin-left: 0; }
 
+/* Menu recolhido + mouse na setinha: o menu aparece POR CIMA do conteúdo */
+body.qc-sidebar-recolhida.qc-sidebar-espiar .qc-sidebar { transform: translateX(0); box-shadow: 8px 0 28px rgba(0,0,0,.35); }
+body.qc-sidebar-recolhida.qc-sidebar-espiar .qc-sidebar-colapsar { left: var(--qc-sidebar-width); }
+
+/* Botões "Voltar" e "Menu principal" no topo, só com o menu recolhido */
+.qc-nav-rapida { display: none; gap: 8px; margin-bottom: 12px; }
+body.qc-sidebar-recolhida .qc-nav-rapida { display: flex; }
+.qc-nav-rapida a, .qc-nav-rapida button {
+  display: inline-flex; align-items: center; gap: 6px; background: var(--qc-primary); color: #fff;
+  border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+  cursor: pointer; text-decoration: none; font-family: inherit; box-shadow: 0 2px 8px rgba(0,0,0,.12);
+}
+.qc-nav-rapida a:hover, .qc-nav-rapida button:hover { filter: brightness(1.15); }
+
 /* Hamburger (mobile) */
 .qc-sidebar-toggle {
   display: none;
@@ -313,6 +327,7 @@ body.qc-sidebar-recolhida .qc-main { margin-left: 0; }
      recolher é coisa de tela grande, pra não confundir com dois controles
      fazendo quase a mesma coisa. */
   .qc-sidebar-colapsar { display: none; }
+  .qc-nav-rapida { display: none !important; }
 }
 
 /* ===================== PAINEL DE ALERTAS (home) ===================== */

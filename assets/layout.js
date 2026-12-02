@@ -87,6 +87,10 @@ export function garantirEsqueleto({ homeHref }) {
           <button type="button" class="qc-sidebar-colapsar" id="qc-sidebar-colapsar" title="Recolher menu" aria-label="Recolher menu">
             <i class="bi bi-chevron-left"></i>
           </button>
+          <div class="qc-nav-rapida" id="qc-nav-rapida">
+            <button type="button" id="qc-btn-voltar" title="Voltar para a tela anterior"><i class="bi bi-arrow-left"></i> Voltar</button>
+            <a href="${homeHref}" title="Ir para o menu principal do portal"><i class="bi bi-house-door"></i> Menu principal</a>
+          </div>
           <div class="qc-topbar" id="qc-topbar"></div>
           ${conteudoHtml}
         </main>
@@ -100,6 +104,8 @@ export function garantirEsqueleto({ homeHref }) {
   });
 
   ligarBotaoColapsarSidebar();
+  ligarMenuAoPassarMouse();
+  ligarNavRapida(homeHref);
   ligarInstalarPwa();
 }
 
@@ -174,6 +180,44 @@ function ligarBotaoColapsarSidebar() {
     const agoraRecolhida = document.body.classList.toggle('qc-sidebar-recolhida');
     try { localStorage.setItem('qc-sidebar-recolhida', agoraRecolhida ? '1' : '0'); } catch (e) { /* ignora */ }
     atualizarIconeColapsar(btn);
+  });
+}
+
+/**
+ * Menu recolhido: passar o mouse na setinha abre o menu POR CIMA do conteúdo
+ * (sem empurrar a tela); clicando num item vai pra tela. Tirando o mouse do
+ * menu ele some de novo. Clicar na setinha continua fixando/recolhendo o menu.
+ */
+function ligarMenuAoPassarMouse() {
+  const seta = document.getElementById('qc-sidebar-colapsar');
+  const menu = document.getElementById('qc-sidebar');
+  if (!seta || !menu) return;
+  let tFechar = null;
+  const abrir = () => {
+    if (!document.body.classList.contains('qc-sidebar-recolhida')) return;
+    clearTimeout(tFechar);
+    document.body.classList.add('qc-sidebar-espiar');
+  };
+  const fecharDepois = () => {
+    clearTimeout(tFechar);
+    tFechar = setTimeout(() => document.body.classList.remove('qc-sidebar-espiar'), 350);
+  };
+  seta.addEventListener('mouseenter', abrir);
+  seta.addEventListener('mouseleave', fecharDepois);
+  menu.addEventListener('mouseenter', () => { if (document.body.classList.contains('qc-sidebar-espiar')) clearTimeout(tFechar); });
+  menu.addEventListener('mouseleave', fecharDepois);
+  seta.addEventListener('click', () => { clearTimeout(tFechar); document.body.classList.remove('qc-sidebar-espiar'); });
+}
+
+/** Botões "Voltar" e "Menu principal" no topo (aparecem com o menu recolhido). */
+function ligarNavRapida(homeHref) {
+  const voltar = document.getElementById('qc-btn-voltar');
+  if (!voltar) return;
+  voltar.addEventListener('click', () => {
+    let mesmoSite = false;
+    try { mesmoSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { /* ignora */ }
+    if (mesmoSite && history.length > 1) history.back();
+    else location.href = homeHref;
   });
 }
 
