@@ -190,6 +190,7 @@
       <button class="nav-btn" id="menu-btn-cargos" onclick="trocarAba('cargos')"><span>🧩 Cargos x Competências</span></button>
       <button class="nav-btn" id="menu-btn-funcionarios" onclick="trocarAba('funcionarios')"><span>👥 Funcionários</span></button>
       <button class="nav-btn" id="menu-btn-lote" onclick="trocarAba('lote')"><span>📅 Lançamento em Lote</span></button>
+      <button class="nav-btn" id="menu-btn-gerador" onclick="trocarAba('gerador')"><span>🖨️ Gerar RG 24 (fichas)</span></button>
       <button class="nav-btn" id="menu-btn-registros" onclick="trocarAba('registros')"><span>📎 Registros de Treinamento</span></button>
       <button class="nav-btn" id="menu-btn-pendencias" onclick="trocarAba('pendencias')"><span>⚠️ Pendências</span></button>
       <button class="nav-btn" id="menu-btn-atestados" onclick="trocarAba('atestados')"><span>🎓 Atestado de Qualificação</span></button>
@@ -433,6 +434,7 @@
       else if (abaAtiva === 'funcionarios') alvo.innerHTML = renderFuncionarios();
       else if (abaAtiva === 'lote') alvo.innerHTML = renderLote();
       else if (abaAtiva === 'registros') alvo.innerHTML = renderRegistros();
+      else if (abaAtiva === 'gerador') alvo.innerHTML = renderGeradorRG24();
       else if (abaAtiva === 'pendencias') alvo.innerHTML = renderPendencias();
       else if (abaAtiva === 'atestados') alvo.innerHTML = renderAtestados();
       else if (abaAtiva === 'instrutor') alvo.innerHTML = renderInstrutor();
@@ -1362,6 +1364,385 @@
           </div>
         </div>
       `;
+    }
+
+    /* =========================================================
+       GERADOR DE RG 24 — Registro de treinamento (fichas prontas para imprimir)
+       Por treinamento ou em lote por pendência; filtros por unidade, setor,
+       função e pessoa. Assinatura à esquerda e nome à direita, sempre com
+       linhas em branco no fim. Textos de objetivo/conteúdo prontos de cada
+       documento do SGQ (ISO 9001-2026) — dá pra editar e salvar como padrão.
+       ========================================================= */
+    const RG24_META = { elab: '04/03/23', rev: '-', num: '00' };
+    const RG24_INSTRUTOR_PADRAO = 'Danrlei Dolzan';
+    const RG24_ENTIDADE_PADRAO = 'MirindoSul Transporte e Logística';
+    const TEXTOS_RG24 = {
+      'PG 01': { o: 'Capacitar os colaboradores na sistemática de elaboração, aprovação, distribuição e controle dos documentos e registros do sistema de gestão da qualidade (SGQ) da MirindoSul.',
+                 c: 'PG 01 - Controle de informação documentada: estrutura dos documentos do SGQ (manual, procedimentos gerais, instruções de trabalho, formulários e descrições de funções); cabeçalho e rodapé padrão; manual do colaborador e do motorista; controle de revisões e de documentos obsoletos; guarda e retenção dos registros; conhecimento organizacional.' },
+      'PG 02': { o: 'Capacitar os envolvidos no planejamento e na realização das auditorias internas do SGQ, conforme a ISO 9001:2026.',
+                 c: 'PG 02 - Auditorias internas do SGQ: programa anual de auditorias (RG 11); qualificação dos auditores; realização das auditorias e checklists (RG 12 e RG 17); registro de não conformidades e oportunidades de melhoria; ações para correção; análise dos resultados e reunião de encerramento (RG 13).' },
+      'PG 03': { o: 'Capacitar os colaboradores a identificar, registrar e tratar ocorrências, não conformidades e reclamações de clientes.',
+                 c: 'PG 03 - Controle de não conformidades e reclamações de clientes: conceitos de ocorrência, não conformidade e reclamação/avaria (com exemplos); como registrar no RG 21 e RG 29; quem compila e acompanha os indicadores; quando a reclamação vira não conformidade e exige ação corretiva (PG 04).' },
+      'PG 04': { o: 'Capacitar os colaboradores na abertura, condução e encerramento de ações corretivas e preventivas.',
+                 c: 'PG 04 - Ações corretivas e preventivas: fontes para abertura de ações (indicadores, reclamações de clientes, não conformidades, auditorias e mudanças no SGQ); análise de causa; plano de ação (RG 34); prazos, responsáveis e verificação da eficácia das ações.' },
+      'PG 05': { o: 'Capacitar os envolvidos na gestão de pessoas e no controle de competências e treinamentos da MirindoSul.',
+                 c: 'PG 05 - Recursos humanos: gestão de pessoas; identificação das necessidades de treinamento (RG 22); programação e realização dos treinamentos (RG 23 e RG 24); verificação de eficácia; integração de novos funcionários; recrutamento, seleção e admissão; troca de função; controle de férias (RG 25) e entrega mensal à diretoria.' },
+      'PG 06': { o: 'Capacitar a equipe comercial e de atendimento nas atividades do setor comercial e no relacionamento com o cliente.',
+                 c: 'PG 06 - Comercial: prospecção de novos clientes; negociação de tabelas e cotações; atendimento ao cliente; alterações em solicitações; mercadorias frágeis; pesquisa de satisfação e análise dos resultados; controle de reclamações; acertos diversos com o cliente.' },
+      'PG 07': { o: 'Capacitar os envolvidos nas atividades de compras, seleção e avaliação de fornecedores.',
+                 c: 'PG 07 - Compras: seleção de novos fornecedores, agregados e serviços terceirizados (agências e ajudantes); controle de agregados (RG 47); avaliação e monitoramento de fornecedores; aquisição de materiais e serviços (baixo e maior valor); manutenção dos veículos; abastecimento e aquisição de combustível.' },
+      'PG 08': { o: 'Capacitar os colaboradores da operação no fluxo completo da carga, da coleta à entrega, com qualidade e segurança.',
+                 c: 'PG 08 - Operação: solicitação, programação e roteirização da coleta; coleta e recebimento da mercadoria; acondicionamento no depósito; emissão do CT-e e do MDF-e; formação da carga e carregamento; rastreamento dos veículos; transporte e mercadorias em agregados; descarregamento, conferência e romaneio na unidade de destino; entrega ao cliente.' },
+      'PG 11': { o: 'Capacitar os colaboradores nas atividades da torre de controle de monitoramento das operações.',
+                 c: 'Torre de controle: acompanhamento das coletas, entregas e transferências; indicadores do dia; tratativa de atrasos e ocorrências; comunicação com as unidades e com os clientes.' },
+      'PG 12': { o: 'Capacitar os envolvidos na gestão da frota, nas manutenções e no acompanhamento dos veículos e motoristas.',
+                 c: 'PG 12 - Gestão de frota: inspeção dos veículos e equipamentos; acompanhamento dos veículos e motoristas; manutenção preventiva e corretiva; rastreabilidade dos pneus; gestão das viagens; desempenho da frota; sinistro ou bloqueio do veículo; manutenção das empilhadeiras; calibração dos tacógrafos.' },
+      'PG 13': { o: 'Capacitar os colaboradores do administrativo/financeiro nas rotinas de contas a pagar, caixa e controles financeiros.',
+                 c: 'PG 13 - Administrativo e financeiro: extratos e conciliação bancária; pagamentos de boletos, pix e contas; caixa das filiais e fechamento de caixa; conferência de boletos e DIFAL; acerto dos vales viagem; fluxo de caixa; demandas diárias; elaboração do DRE.' },
+      'PG 14': { o: 'Capacitar os colaboradores nas regras de uso, acesso e segurança da informação da MirindoSul.',
+                 c: 'PG 14 - TI: controle de acesso aos softwares e à rede (funcionários e terceiros); política de firewall; backup das informações; manutenção dos equipamentos; controle de patrimônio; suporte técnico; uso do sistema SSW.' },
+      'IT 01': { o: 'Capacitar os colaboradores a realizar cotações de frete corretamente no SSW.',
+                 c: 'IT 01 - Cotação: lançamento da cotação; passo a passo ilustrado; cubagem; mercadorias volumosas e com peso real; capacidade de pallets por veículo; carta de isenção.' },
+      'IT 02': { o: 'Garantir a correta colagem e bipagem das etiquetas, para a rastreabilidade das mercadorias.',
+                 c: 'IT 02 - Colagem e bipagem das etiquetas: como e onde colar as etiquetas; bipagem no carregamento; bipagem no descarregamento; o que fazer com etiqueta danificada ou faltando.' },
+      'IT 03': { o: 'Capacitar motoristas e ajudantes na coleta e entrega das mercadorias, com qualidade no atendimento e sem avarias.',
+                 c: 'IT 03 - Coleta e entrega de mercadoria: coleta e inspeção na coleta; coleta de ferros; baixa da coleta; entrega e cobrança de frete; assinatura no CT-e; conferência no ato da entrega; retorno parcial e devolução total; baixa da entrega; tempo de espera; conduta no cliente; inspeção na entrega.' },
+      'IT 04': { o: 'Garantir que o carregamento dos veículos seja feito de forma segura, sem avarias e na sequência correta.',
+                 c: 'IT 04 - Carregamento: início do carregamento; pontos críticos; tipos de carga (frágeis, diversas, paletizadas, ferro e produtos químicos embalados); final do carregamento; controle de pallets; inspeção de carregamento.' },
+      'IT 05': { o: 'Garantir o recebimento e o acondicionamento corretos das mercadorias dos clientes no depósito.',
+                 c: 'IT 05 - Recebimento e acondicionamento: recebimento de mercadorias coletadas e de transferência; conferência; acondicionamento; posicionamento e empilhamento; acertos diversos com o cliente.' },
+      'IT 06': { o: 'Capacitar a equipe de expedição na emissão de CT-es, etiquetas e lançamentos para rastreamento.',
+                 c: 'IT 06 - Expedição: recebimento da NF-e; emissão do CT-e (inclusive por leitura de código de barras); emissão de etiquetas; lançamento para rastreamento dos veículos; adiantamento aos motoristas; requisitos da unidade de Guarulhos; controle dos produtos químicos.' },
+      'IT 07': { o: 'Garantir o envio correto dos CT-es entregues para arquivamento na matriz.',
+                 c: 'IT 07 - Envio de CT-e para arquivo: emissão da capa; conferência dos CT-es; envio para a matriz.' },
+      'IT 08': { o: 'Capacitar os colaboradores do financeiro no faturamento dos CT-es e na emissão de boletos.',
+                 c: 'IT 08 - Faturamento: CT-es disponíveis para faturar; emissão de boletos; clientes com faturamento mensal ou data especial; fretes e boletos em aberto; baixa no banco; abatimento e prorrogação; geração e ajuste de faturas; bloqueio de CT-es para não faturamento.' },
+      'IT 09': { o: 'Garantir a correta cobrança e o controle dos fretes à vista.',
+                 c: 'IT 09 - Cobrança dos fretes à vista: cobrança e relatório dos fretes à vista; cadastro do cliente; faturamento manual; mudança de frete à vista para banco; bloqueio e desbloqueio de transporte.' },
+      'IT 10': { o: 'Garantir a correta retenção e liberação de CT-es para entrega.',
+                 c: 'IT 10 - Retenção e liberação de CT-es para entrega: quando reter o CT-e; como liberar; fretes CIF que não são retidos.' },
+      'IT 11': { o: 'Capacitar os colaboradores na consulta e análise de crédito de clientes pelo critério Serasa.',
+                 c: 'IT 11 - Análise de crédito (critério Serasa): consulta no Serasa; critérios de aprovação e reprovação; registro da análise no cadastro do cliente.' },
+      'IT 12': { o: 'Capacitar os colaboradores no rastreamento dos veículos e no lançamento das viagens.',
+                 c: 'IT 12 - Rastreamento dos veículos: acesso ao serviço de rastreamento; relacionar motorista e carreta ao veículo; lançamento da rota de viagem; lançamento de checklist.' },
+      'IT 13': { o: 'Garantir o arquivamento correto e rastreável dos CT-es.',
+                 c: 'IT 13 - Arquivo de CT-es: relatório de pendentes; confirmação de CT-e na capa e no romaneio; CT-es soltos; scanner e verificação da foto; CT-es com ressalva.' },
+      'IT 14': { o: 'Capacitar os colaboradores no cálculo correto da cubagem das mercadorias para cotação e emissão do CT-e.',
+                 c: 'IT 14 - Cubagem de mercadorias: o que é cubagem; responsável; fator de cubagem; cálculo do peso cubado (individual e total); padrão na forma de medir; cubagem no SSW na cotação e na emissão do CT-e.' },
+      'IT 15': { o: 'Garantir o envio correto de minutas entre as unidades.',
+                 c: 'IT 15 - Envio de minuta: emissão da minuta; itens que podem ser enviados por minuta; conferência no envio e no recebimento.' },
+      'IT 16': { o: 'Orientar os ajudantes de operação para o manuseio, a movimentação e o posicionamento corretos das mercadorias no depósito, prevenindo avarias, acidentes e não conformidades.',
+                 c: 'IT 16 - Operação do depósito: regras de qualidade e segurança no depósito; manuseio e movimentação das mercadorias; empilhamento e posicionamento; uso de EPIs; prevenção de avarias e acidentes; organização e limpeza.' },
+      'IT 17': { o: 'Capacitar os envolvidos no controle e na rastreabilidade dos pneus da frota.',
+                 c: 'IT 17 - Controle e rastreabilidade de pneus: cadastro; instalação; acompanhamento e inspeções; rodízio e troca; recapagem e descarte; rastreabilidade.' },
+      'IT 18': { o: 'Capacitar os envolvidos no lançamento e encerramento de ordens de serviço e no lançamento de NF-e no SSW.',
+                 c: 'IT 18 - Ordem de serviço e NF-e: cadastro e encerramento de ordem de serviço; lançamento de NF-e; revisões programadas; responsáveis pelos lançamentos no SSW.' },
+      'IT 20': { o: 'Garantir o uso, a conservação e o armazenamento corretos dos EPIs, para a segurança dos colaboradores e o cumprimento da legislação.',
+                 c: 'IT 20 - Uso, conservação e armazenamento de EPIs: tipos de EPI; recebimento e registro (RG 37); uso correto; conservação e higienização; substituição; descarte.' },
+      'IT 21': { o: 'Capacitar os envolvidos no controle dos gastos com combustível e no monitoramento dos fornecedores.',
+                 c: 'IT 21 - Combustível: acompanhamento semanal do consumo; preço dos combustíveis; avaliação dos fornecedores (postos).' },
+      'IT 22': { o: 'Capacitar os envolvidos na emissão do DRE e do balanço patrimonial.',
+                 c: 'IT 22 - Emissão do DRE e balanço patrimonial: fontes de dados; montagem do DRE por unidade; conferência; balanço patrimonial.' },
+      'IT 23': { o: 'Capacitar a equipe de expedição na troca de unidade do CT-e.',
+                 c: 'IT 23 - Troca de unidade do CT-e: quando é necessária; passo a passo no SSW; conferência após a troca.' },
+      'IT 24': { o: 'Capacitar os colaboradores na emissão, envio e baixa das ordens de coleta.',
+                 c: 'IT 24 - Emissão de ordem de coleta: quem pode emitir; cadastro do cliente; emissão (inclusive pelo vendedor); programação da coleta; casos em que pode ser dispensada; alteração e baixa da ordem de coleta.' },
+      'IT 25': { o: 'Garantir o registro fotográfico das avarias no descarregamento, para rastreabilidade e isenção de responsabilidade da unidade receptora.',
+                 c: 'IT 25 - Registro fotográfico de avarias no descarregamento: mercadoria avariada x embalagem avariada; como fotografar e registrar; acompanhamento das ocorrências pelo escritório.' },
+      'IT 26': { o: 'Capacitar os colaboradores na consulta do motorista na plataforma Buonny antes do transporte por agregados.',
+                 c: 'IT 26 - Consulta Buonny: pré-requisitos; passos da consulta; critérios de aceitação; frequência da consulta.' },
+      'MQ':    { o: 'Apresentar os princípios do sistema de gestão da qualidade da MirindoSul: escopo, política, objetivos e responsabilidades.',
+                 c: 'MQ - Manual da qualidade: escopo e exclusões; contexto da organização; liderança e foco no cliente; processos do SGQ e sua interação; partes interessadas; política da qualidade; identidade corporativa; planejamento da qualidade; gestão de recursos.' },
+      'politicas e objetivos': { o: 'Apresentar a política da qualidade e os objetivos da qualidade da MirindoSul, para que todos saibam como seu trabalho contribui para eles.',
+                 c: 'Política da qualidade; missão, visão e valores; objetivos e metas da qualidade; indicadores de cada processo; como cada colaborador contribui para os objetivos.' },
+      'formacao de auditores internos': { o: 'Formar auditores internos qualificados para auditar o SGQ conforme a ISO 9001:2026 e a ISO 19011.',
+                 c: 'Requisitos da ISO 9001:2026; princípios de auditoria (ISO 19011); planejamento, execução e relato da auditoria; evidências e registro de não conformidades.' },
+      'direcao defensiva': { o: 'Capacitar os motoristas para prevenir acidentes com técnicas de direção defensiva.',
+                 c: 'Conceitos de direção defensiva; condições adversas (via, clima, luz, veículo e condutor); distância de seguimento; ultrapassagens; velocidade e frenagem; cansaço, álcool e celular; legislação de trânsito.' },
+      'ergonomia': { o: 'Prevenir lesões e doenças ocupacionais com a postura correta e o manuseio seguro de cargas.',
+                 c: 'Postura correta; levantamento e transporte manual de cargas; pausas e alongamentos; ajuste do posto de trabalho; uso de equipamentos de movimentação.' },
+      'organizacao, ordem e limpeza': { o: 'Manter os ambientes de trabalho organizados, limpos e seguros (5S).',
+                 c: 'Conceitos de 5S (utilização, organização, limpeza, padronização e disciplina); organização do depósito e do escritório; controle de limpeza (RG 65); descarte correto de materiais.' },
+      'qualidade no atendimento ao cliente': { o: 'Melhorar a qualidade do atendimento e a satisfação dos clientes.',
+                 c: 'Postura e comunicação com o cliente; atendimento por telefone, e-mail e WhatsApp; tratamento de reclamações (PG 03 e PG 06); prazos e informações sobre coletas e entregas; pesquisa de satisfação.' },
+      'manual do motorista': { o: 'Orientar os motoristas sobre as regras, condutas e procedimentos da MirindoSul na rua e nos clientes.',
+                 c: 'Manual do motorista: palavra da diretoria; proibições (álcool e entorpecentes); paradas e estacionamento; itinerário; carga e descarga; discos de tacógrafo; paradas por incidente ou acidente; EPIs; produtos químicos embalados, painel de segurança e rótulos de risco.' },
+      'manual do colaborador': { o: 'Apresentar aos colaboradores as regras, os deveres e os direitos na MirindoSul.',
+                 c: 'Manual do colaborador: palavra da diretoria; deveres e obrigações; conduta no desenvolvimento das atividades; horário de trabalho e intervalos; saúde e segurança; uso dos recursos da empresa.' },
+    };
+    function _semAcento(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim(); }
+    function chaveTextoRG24(nome) {
+      const n = _semAcento(nome);
+      if (n.includes('consulta buonny')) return 'IT 26';
+      const m = String(nome || '').match(/\b(PG|IT)\s*0*(\d+)/i);
+      if (m) return `${m[1].toUpperCase()} ${String(+m[2]).padStart(2, '0')}`;
+      if (/^mq\b|manual da qualidade/.test(n)) return 'MQ';
+      return Object.keys(TEXTOS_RG24).find(k => k === k.toLowerCase() && n.startsWith(k)) || '';
+    }
+    function textoPadraoRG24(procIdx) {
+      const nome = db.processos[procIdx] || '';
+      const salvo = db.textosRG24 && db.textosRG24[nome];
+      if (salvo) return { objetivo: salvo.objetivo || '', conteudo: salvo.conteudo || '' };
+      const t = TEXTOS_RG24[chaveTextoRG24(nome)];
+      return t ? { objetivo: t.o, conteudo: t.c } : { objetivo: `Capacitar os colaboradores em ${nome}.`, conteudo: nome };
+    }
+    function instrutorPadraoRG24(procIdx) {
+      const it = (db.instrutores && db.instrutores[procIdx]) || {};
+      const nome = String(it.instrutor || '').trim();
+      return { instrutor: nome && nome !== '-' ? nome : RG24_INSTRUTOR_PADRAO,
+               carga: it.horasTreinamento && it.horasTreinamento !== '-' ? String(it.horasTreinamento) : '1' };
+    }
+
+    // estado do gerador
+    let g24 = { modo: 'um', proc: '', data: '', local: 'Empresa', entidade: RG24_ENTIDADE_PADRAO, instrutor: '', carga: '',
+                objetivo: '', conteudo: '', brancos: 5, unidade: '', setor: '', funcao: '', situacao: 'pendentes', busca: '',
+                sel: new Set(), procsLote: null };
+
+    function g24Pessoas(procIdx, situacao) {
+      const sit = situacao || g24.situacao;
+      const t = normaliza(g24.busca);
+      return db.funcionarios.filter(f => {
+        if (f.status !== 'Ativo') return false;
+        if (g24.unidade && f.unidade !== g24.unidade) return false;
+        if (g24.funcao && f.funcao !== g24.funcao) return false;
+        const cargo = getCargoPorFuncao(f.funcao);
+        if (g24.setor && (!cargo || cargo.setor !== g24.setor)) return false;
+        if (t && !normaliza(f.nome).includes(t) && !normaliza(f.funcao).includes(t)) return false;
+        if (procIdx === '' || procIdx == null || sit === 'todos') return true;
+        const exige = cargo && cargo.req.includes(+procIdx);
+        if (sit === 'exigem') return exige;
+        return exige && situacaoTreino(getTreino(f.id, +procIdx)).cls !== 'v';      // pendentes
+      }).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    }
+    function g24EscolherProc(v) {
+      g24.proc = v;
+      if (v !== '') {
+        const tx = textoPadraoRG24(+v), ip = instrutorPadraoRG24(+v);
+        Object.assign(g24, tx, ip);
+        g24.sel = new Set(g24Pessoas(+v, 'pendentes').map(f => f.id));     // já marca quem está pendente
+      } else g24.sel = new Set();
+      renderTela();
+    }
+    function g24Set(campo, valor, rerender) { g24[campo] = valor; if (rerender) renderTela(); }
+    function g24Filtro(campo, valor) {
+      g24[campo] = valor;
+      if (g24.modo === 'um' && g24.proc !== '' && campo !== 'busca') g24.sel = new Set(g24Pessoas(+g24.proc).map(f => f.id));
+      g24.procsLote = null;
+      renderTela();
+      if (campo === 'busca') { const el = document.getElementById('g24-busca'); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+    }
+    function g24Toggle(id) { g24.sel.has(id) ? g24.sel.delete(id) : g24.sel.add(id); renderTela(); }
+    function g24MarcarTodos(sim) { g24Pessoas(g24.proc).forEach(f => sim ? g24.sel.add(f.id) : g24.sel.delete(f.id)); renderTela(); }
+    function g24SalvarTextos() {
+      if (g24.proc === '') return;
+      const nome = db.processos[+g24.proc];
+      if (!db.textosRG24) db.textosRG24 = {};
+      db.textosRG24[nome] = { objetivo: g24.objetivo, conteudo: g24.conteudo };
+      salvarDB(); alert(`Textos salvos como padrão de "${nome}".`);
+    }
+    function g24TextosOriginais() {
+      if (g24.proc === '') return;
+      const nome = db.processos[+g24.proc];
+      if (db.textosRG24) delete db.textosRG24[nome];
+      salvarDB(); Object.assign(g24, textoPadraoRG24(+g24.proc)); renderTela();
+    }
+    function g24ListaLote() {      // treinamentos com pendentes dentro dos filtros
+      return db.processos.map((nome, idx) => ({ idx, nome, pessoas: g24Pessoas(idx, 'pendentes') })).filter(x => x.pessoas.length);
+    }
+    function g24ToggleLote(idx) {
+      if (!g24.procsLote) g24.procsLote = new Set(g24ListaLote().map(x => x.idx));
+      g24.procsLote.has(idx) ? g24.procsLote.delete(idx) : g24.procsLote.add(idx);
+      renderTela();
+    }
+    function g24IrLancar() {
+      if (g24.proc === '' || !g24.sel.size) { alert('Escolha o treinamento e marque as pessoas.'); return; }
+      loteProcIdx = String(g24.proc); loteData = g24.data || ''; loteLocalTreinamento = g24.local || 'Empresa';
+      loteSelecionados = new Set(g24.sel);
+      trocarAba('lote');
+    }
+
+    function renderGeradorRG24() {
+      const setores = [...new Set(db.cargos.filter(c => c.status !== 'Cancelado').map(c => c.setor).filter(Boolean))].sort();
+      const funcoes = db.cargos.filter(c => c.status !== 'Cancelado').map(c => c.nome).sort((a, b) => a.localeCompare(b));
+      const opt = (v, atual, rot) => `<option value="${escapeHtmlRgtr(v)}" ${String(atual) === String(v) ? 'selected' : ''}>${escapeHtmlRgtr(rot || v)}</option>`;
+      const filtros = `
+        <div class="filter-bar">
+          <select onchange="g24Filtro('unidade', this.value)"><option value="">Todas as unidades</option>${UNIDADES.map(u => opt(u, g24.unidade)).join('')}</select>
+          <select onchange="g24Filtro('setor', this.value)"><option value="">Todos os setores</option>${setores.map(s => opt(s, g24.setor)).join('')}</select>
+          <select onchange="g24Filtro('funcao', this.value)"><option value="">Todas as funções</option>${funcoes.map(s => opt(s, g24.funcao)).join('')}</select>
+          ${g24.modo === 'um' ? `<select onchange="g24Filtro('situacao', this.value)" title="Quem aparece na lista">
+            ${opt('pendentes', g24.situacao, 'Só quem está pendente neste treinamento')}${opt('exigem', g24.situacao, 'Todos cuja função exige o treinamento')}${opt('todos', g24.situacao, 'Todos os funcionários ativos')}</select>` : ''}
+          <input type="text" id="g24-busca" placeholder="Buscar nome ou função..." value="${escapeHtmlRgtr(g24.busca)}" oninput="g24Filtro('busca', this.value)">
+        </div>`;
+      const comuns = `
+        <div class="filter-bar">
+          <label style="font-size:12px;">Data <input type="date" value="${g24.data}" onchange="g24Set('data', this.value)"></label>
+          <label style="font-size:12px;">Local <input type="text" value="${escapeHtmlRgtr(g24.local)}" oninput="g24Set('local', this.value)" style="width:140px;"></label>
+          <label style="font-size:12px;">Entidade / instituição <input type="text" value="${escapeHtmlRgtr(g24.entidade)}" oninput="g24Set('entidade', this.value)" style="width:240px;"></label>
+          <label style="font-size:12px;">Linhas em branco <input type="number" min="0" max="30" value="${g24.brancos}" onchange="g24Set('brancos', Math.max(0, +this.value || 0))" style="width:60px;"></label>
+        </div>`;
+      let corpo = '';
+      if (g24.modo === 'um') {
+        const pessoas = g24.proc === '' ? [] : g24Pessoas(+g24.proc);
+        const linhas = pessoas.map(f => {
+          const cargo = getCargoPorFuncao(f.funcao);
+          const sit = situacaoTreino(getTreino(f.id, +g24.proc));
+          const exige = cargo && cargo.req.includes(+g24.proc);
+          return `<tr onclick="g24Toggle(${f.id})" style="cursor:pointer;">
+            <td style="width:40px;"><input type="checkbox" ${g24.sel.has(f.id) ? 'checked' : ''} onclick="event.stopPropagation(); g24Toggle(${f.id})"></td>
+            <td class="txt-l" style="font-weight:bold;">${escapeHtmlRgtr(f.nome)}</td><td class="txt-l">${escapeHtmlRgtr(f.funcao)}</td>
+            <td>${escapeHtmlRgtr(cargo ? cargo.setor : '-')}</td><td>${f.unidade || '-'}</td>
+            <td>${exige ? '<span class="badge v">Sim</span>' : '<span class="badge n">Não</span>'}</td>
+            <td><span class="badge ${sit.cls}">${sit.label}</span></td></tr>`;
+        }).join('') || `<tr><td colspan="7" class="empty-msg">${g24.proc === '' ? 'Escolha o treinamento acima.' : 'Ninguém com esses filtros.'}</td></tr>`;
+        corpo = `
+          <div class="filter-bar">
+            <select onchange="g24EscolherProc(this.value)" style="min-width:320px;">
+              <option value="">Escolha o treinamento...</option>
+              ${db.processos.map((p, idx) => `<option value="${idx}" ${String(g24.proc) === String(idx) ? 'selected' : ''}>${escapeHtmlRgtr(p)} (${g24Pessoas(idx, 'pendentes').length} pend.)</option>`).join('')}
+            </select>
+            <label style="font-size:12px;">Instrutor(es) <input type="text" value="${escapeHtmlRgtr(g24.instrutor)}" oninput="g24Set('instrutor', this.value)" style="width:180px;"></label>
+            <label style="font-size:12px;">Carga horária (h) <input type="text" value="${escapeHtmlRgtr(g24.carga)}" oninput="g24Set('carga', this.value)" style="width:60px;"></label>
+          </div>
+          ${comuns}
+          ${g24.proc === '' ? '' : `
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <label style="font-size:12px; font-weight:bold;">Objetivo do treinamento
+              <textarea rows="4" style="width:100%; font-size:12px; font-family:inherit; padding:6px;" oninput="g24Set('objetivo', this.value)">${escapeHtmlRgtr(g24.objetivo)}</textarea></label>
+            <label style="font-size:12px; font-weight:bold;">Conteúdo
+              <textarea rows="4" style="width:100%; font-size:12px; font-family:inherit; padding:6px;" oninput="g24Set('conteudo', this.value)">${escapeHtmlRgtr(g24.conteudo)}</textarea></label>
+          </div>
+          <div class="filter-bar">
+            <button class="btn-action grey" onclick="g24SalvarTextos()">💾 Salvar textos como padrão deste treinamento</button>
+            <button class="btn-action grey" onclick="g24TextosOriginais()">↺ Voltar ao texto padrão</button>
+          </div>`}
+          ${filtros}
+          <div class="filter-bar">
+            <span style="font-weight:bold; color:var(--primary-color);">${g24.sel.size} marcado(s) + ${g24.brancos} linha(s) em branco</span>
+            <button class="btn-action" onclick="g24MarcarTodos(true)">Marcar todos da lista</button>
+            <button class="btn-action grey" onclick="g24MarcarTodos(false)">Desmarcar todos</button>
+            <button class="btn-action green" onclick="g24Gerar()">🖨️ Gerar RG 24</button>
+            <button class="btn-action" onclick="g24IrLancar()" title="Depois do treinamento: leva o treinamento, a data e as pessoas marcadas para o Lançamento em Lote, onde você anexa o RG 24 assinado">➡️ Lançar no sistema</button>
+          </div>
+          <div class="table-responsive"><table class="excel-table"><thead><tr><th style="width:40px;"></th><th>Funcionário</th><th>Função</th><th>Setor</th><th>Unidade</th><th>Função exige?</th><th>Situação</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+      } else {
+        const lista = g24ListaLote();
+        const marcados = g24.procsLote || new Set(lista.map(x => x.idx));
+        const linhas = lista.map(x => `<tr onclick="g24ToggleLote(${x.idx})" style="cursor:pointer;">
+            <td style="width:40px;"><input type="checkbox" ${marcados.has(x.idx) ? 'checked' : ''} onclick="event.stopPropagation(); g24ToggleLote(${x.idx})"></td>
+            <td class="txt-l" style="font-weight:bold;">${escapeHtmlRgtr(x.nome)}</td><td>${x.pessoas.length}</td>
+            <td class="txt-l" style="white-space:normal; font-size:11px;">${x.pessoas.slice(0, 12).map(f => escapeHtmlRgtr(f.nome)).join(', ')}${x.pessoas.length > 12 ? '…' : ''}</td>
+            <td style="font-size:11px;">${escapeHtmlRgtr(instrutorPadraoRG24(x.idx).instrutor)} · ${escapeHtmlRgtr(instrutorPadraoRG24(x.idx).carga)} h</td></tr>`).join('')
+          || `<tr><td colspan="5" class="empty-msg">Nenhuma pendência com esses filtros. 👍</td></tr>`;
+        const n = lista.filter(x => marcados.has(x.idx)).length;
+        corpo = `${filtros}${comuns}
+          <div class="filter-bar">
+            <span style="font-weight:bold; color:var(--primary-color);">${n} treinamento(s) marcado(s) = ${n} RG 24</span>
+            <button class="btn-action green" onclick="g24Gerar()">🖨️ Gerar os RG 24 marcados</button>
+            <span style="font-size:11px; color:#888;">Um RG 24 por treinamento, só com quem está pendente nos filtros. Instrutor, carga horária e textos vêm do padrão de cada treinamento.</span>
+          </div>
+          <div class="table-responsive"><table class="excel-table"><thead><tr><th style="width:40px;"></th><th>Treinamento</th><th>Pendentes</th><th>Quem</th><th>Instrutor · carga</th></tr></thead><tbody>${linhas}</tbody></table></div>`;
+      }
+      return `
+        <div class="card">
+          <h2>🖨️ Gerar RG 24 - Registro de treinamento</h2>
+          <p style="font-size:11.5px; color:#666; margin-bottom:12px;">Monta a ficha de treinamento pronta pra imprimir: nomes já escritos à direita e assinatura à esquerda, linhas em branco no fim pra quem não estiver na lista, objetivo e conteúdo do documento, e a avaliação da eficácia embaixo. Depois do treinamento, use "Lançar no sistema" pra registrar a data e anexar o RG 24 assinado.</p>
+          <div class="filter-bar">
+            <button class="btn-action ${g24.modo === 'um' ? 'green' : 'grey'}" onclick="g24.modo='um'; renderTela();">Um treinamento</button>
+            <button class="btn-action ${g24.modo === 'lote' ? 'green' : 'grey'}" onclick="g24.modo='lote'; g24.procsLote=null; renderTela();">Vários de uma vez (por pendência)</button>
+          </div>
+          ${corpo}
+        </div>`;
+    }
+
+    // ---- montagem do RG 24 para impressão (A4 em pé; se sobrar pouco pra 2ª página, encolhe pra caber em uma) ----
+    function g24FichaHTML(p) {
+      const e = escapeHtmlRgtr;
+      const nomes = p.pessoas.map(f => f.nome);
+      for (let i = 0; i < p.brancos; i++) nomes.push('');
+      const linhas = nomes.map((n, i) => `<tr><td class="n">${i + 1}.</td><td class="ass"></td><td class="nome">${e(n)}</td></tr>`).join('');
+      const sn = '<td class="sn">SIM (&nbsp;&nbsp;&nbsp;)</td><td class="sn">NÃO (&nbsp;&nbsp;&nbsp;)</td><td class="sn">NA (&nbsp;&nbsp;&nbsp;)</td>';
+      return `<section class="rg24">
+        <table class="cab"><tr>
+          <td class="logo" rowspan="3">${p.logo ? `<img src="${p.logo}" alt="MIR">` : ''}</td>
+          <td class="tit" rowspan="3">RG 24 – REGISTRO DE TREINAMENTO</td>
+          <td class="k">Elaboração:</td><td class="v">${e(RG24_META.elab)}</td></tr>
+          <tr><td class="k">Revisão:</td><td class="v">${e(RG24_META.rev)}</td></tr>
+          <tr><td class="k">N° revisão:</td><td class="v">${e(RG24_META.num)}</td></tr></table>
+        <table class="info"><colgroup><col style="width:42%"><col style="width:33%"><col style="width:25%"></colgroup>
+          <tr><td colspan="3"><b>TREINAMENTO:</b> ${e(p.treinamento)}</td></tr>
+          <tr><td><b>Carga horária:</b> ${p.carga ? e(p.carga) + ' hora(s)' : ''}</td><td colspan="2"><b>Data da realização:</b> ${p.data ? e(fmtBR(p.data)) : '____/____/______'}</td></tr>
+          <tr><td><b>Entidade:</b> ${e(p.entidade)}</td><td><b>Instrutor(es):</b> ${e(p.instrutor)}</td><td><b>Local:</b> ${e(p.local)}</td></tr>
+        </table>
+        <table class="part"><thead><tr><th class="n">Nº</th><th>ASSINATURA</th><th>NOME DO PARTICIPANTE</th></tr></thead><tbody>${linhas}</tbody></table>
+        <table class="bloco"><tr><th>OBJETIVO DO TREINAMENTO</th></tr><tr><td>${e(p.objetivo).replace(/\n/g, '<br>')}</td></tr></table>
+        <table class="bloco"><tr><th>CONTEÚDO</th></tr><tr><td>${e(p.conteudo).replace(/\n/g, '<br>')}</td></tr></table>
+        <table class="efic">
+          <tr><th colspan="4">AVALIAÇÃO DA EFICÁCIA DESTE TREINAMENTO</th></tr>
+          <tr><td>Avaliação prevista para: ____/____/______</td><td colspan="3">Realizada em: ____/____/______</td></tr>
+          <tr><td>O funcionário está utilizando os conteúdos aprendidos?</td>${sn}</tr>
+          <tr><td>Ele melhorou a qualidade do seu trabalho?</td>${sn}</tr>
+          <tr><td>Ele melhorou a sua produtividade?</td>${sn}</tr>
+          <tr><td>O objetivo do treinamento foi atingido?</td>${sn}</tr>
+          <tr><td>O treinamento foi eficaz?</td>${sn}</tr>
+          <tr><td colspan="4" class="acao">Ação a ser tomada:</td></tr>
+          <tr><td colspan="4">Gestor da qualidade:</td></tr>
+        </table>
+      </section>`;
+    }
+    function g24Gerar() {
+      const logo = document.querySelector('.qc-sidebar-logo img')?.src || '';
+      const base = { data: g24.data, local: g24.local || 'Empresa', entidade: g24.entidade || '', brancos: g24.brancos, logo };
+      let fichas = [];
+      if (g24.modo === 'um') {
+        if (g24.proc === '') { alert('Escolha o treinamento.'); return; }
+        const pessoas = db.funcionarios.filter(f => g24.sel.has(f.id)).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+        fichas.push({ ...base, treinamento: db.processos[+g24.proc], instrutor: g24.instrutor, carga: g24.carga,
+                      objetivo: g24.objetivo, conteudo: g24.conteudo, pessoas });
+      } else {
+        const lista = g24ListaLote(), marcados = g24.procsLote || new Set(lista.map(x => x.idx));
+        fichas = lista.filter(x => marcados.has(x.idx)).map(x => ({ ...base, treinamento: x.nome, ...instrutorPadraoRG24(x.idx),
+                      ...textoPadraoRG24(x.idx), pessoas: x.pessoas }));
+        if (!fichas.length) { alert('Nenhum treinamento marcado.'); return; }
+      }
+      const titulo = fichas.length === 1 ? `RG 24 - ${fichas[0].treinamento}` : `RG 24 - ${fichas.length} treinamentos`;
+      const css = `
+        @page { size: A4 portrait; margin: 10mm; }
+        * { box-sizing: border-box; } body { margin: 0; font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #000; }
+        .barra { position: sticky; top: 0; background: #0b3d91; color: #fff; padding: 8px 12px; font-size: 13px; display: flex; gap: 10px; align-items: center; }
+        .barra button { padding: 6px 14px; font-size: 13px; cursor: pointer; }
+        .rg24 { width: 190mm; margin: 0 auto; page-break-after: always; break-after: page; transform-origin: top left; }
+        .rg24:last-child { page-break-after: auto; break-after: auto; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 3mm; }
+        td, th { border: 0.6pt solid #000; padding: 1.2mm 2mm; vertical-align: top; }
+        .cab td { vertical-align: middle; } .cab .logo { width: 38mm; text-align: center; } .cab .logo img { max-width: 34mm; max-height: 14mm; }
+        .cab .tit { text-align: center; font-weight: bold; font-size: 12pt; } .cab .k { width: 24mm; font-size: 8.5pt; } .cab .v { width: 18mm; text-align: center; font-size: 8.5pt; }
+        .info td { border: none; padding: 1mm 2mm; } .info { border: 0.6pt solid #000; table-layout: fixed; }
+        .part th { font-size: 9pt; background: #fff; } .part .n { width: 10mm; text-align: center; } .part td { height: 7.6mm; vertical-align: middle; }
+        .part .ass { width: 92mm; } .part .nome { font-size: 9.5pt; }
+        .part thead { display: table-header-group; } .part tr { page-break-inside: avoid; break-inside: avoid; }
+        .bloco th, .efic th { text-align: center; font-size: 9.5pt; } .bloco td { min-height: 16mm; height: 16mm; font-size: 9.5pt; line-height: 1.35; }
+        .efic td { font-size: 9pt; padding: 1mm 2mm; } .efic .sn { width: 18mm; white-space: nowrap; text-align: center; } .efic .acao { height: 14mm; }
+        .bloco, .efic { page-break-inside: avoid; break-inside: avoid; }
+        @media print { .barra { display: none; } body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }`;
+      const ajuste = `
+        // se a ficha passar pouco de uma folha, encolhe pra caber numa página só
+        window.addEventListener('load', () => {
+          const mm = document.getElementById('mm').getBoundingClientRect().height / 100;
+          const util = 277 * mm;            // A4 (297 mm) - margens de 10 mm
+          document.querySelectorAll('.rg24').forEach(s => {
+            const h = s.getBoundingClientRect().height;
+            if (h > util && h < util * 1.3) { const z = (util - 2) / h; s.style.zoom = z; }
+          });
+        });`;
+      const w = window.open('', '_blank');
+      if (!w) { alert('O navegador bloqueou a janela. Libere pop-ups para o portal e tente de novo.'); return; }
+      w.document.write(`<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escapeHtmlRgtr(titulo)}</title><style>${css}</style></head><body>
+        <div class="barra"><b>${escapeHtmlRgtr(titulo)}</b><span style="flex:1"></span><button onclick="window.print()">🖨️ Imprimir / salvar em PDF</button></div>
+        <div id="mm" style="position:absolute; visibility:hidden; height:100mm; width:1px;"></div>
+        ${fichas.map(g24FichaHTML).join('')}
+        <script>${ajuste}<\/script></body></html>`);
+      w.document.close();
     }
 
     /* =========================================================
