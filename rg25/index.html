@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RG 25 - Controle de férias - MIR</title>
+<title>RG 66 - Controle de férias - MIR</title>
 <meta name="robots" content="noindex">
 <style>
   * { box-sizing:border-box; }
@@ -101,8 +101,8 @@
 <body>
 <div id="portao">
   <div class="card">
-    <h3 id="pt-tit">RG 25 - Controle de férias</h3>
-    <div class="info" id="pt-txt">Digite a senha do RG 25.</div>
+    <h3 id="pt-tit">RG 66 - Controle de férias</h3>
+    <div class="info" id="pt-txt">Digite a senha do RG 66.</div>
     <input type="password" id="pt-senha" placeholder="Senha" autocomplete="current-password">
     <input type="password" id="pt-senha2" placeholder="Repita a senha" style="display:none" autocomplete="new-password">
     <label class="info" style="display:flex;gap:6px;align-items:center;justify-content:flex-start;margin:4px 0 8px;cursor:pointer"><input type="checkbox" id="pt-lembrar" checked><span>Lembrar a senha neste computador</span></label>
@@ -112,7 +112,7 @@
 </div>
 <div id="janSenha" style="display:none;position:fixed;inset:0;background:rgba(11,61,145,.85);z-index:40;align-items:center;justify-content:center;padding:16px">
   <div class="card" style="width:min(420px,100%)">
-    <h3>Alterar a senha do RG 25</h3>
+    <h3>Alterar a senha do RG 66</h3>
     <div class="info">A senha nova vale para <b>todos</b> os computadores. Avise quem usa o link: na próxima vez que abrirem, vão precisar digitar a senha nova.</div>
     <input type="password" id="as-atual" placeholder="Senha atual" autocomplete="current-password" style="width:100%;padding:10px 12px;border:1px solid #c9d3e6;border-radius:8px;font-size:15px;margin:8px 0 0">
     <input type="password" id="as-nova" placeholder="Senha nova (mínimo 6 caracteres)" autocomplete="new-password" style="width:100%;padding:10px 12px;border:1px solid #c9d3e6;border-radius:8px;font-size:15px;margin:8px 0 0">
@@ -124,7 +124,7 @@
 <div class="wrap">
   <div class="rg-cab">
     <div class="rg-logo"><img id="logo" alt="MIR"></div>
-    <div class="rg-tit">RG 25 - CONTROLE DE FÉRIAS</div>
+    <div class="rg-tit">RG 66 - CONTROLE DE FÉRIAS</div>
     <table class="rg-ctl">
       <tr><th>Elaboração:</th><td>27/11/26</td></tr>
       <tr><th>Revisão:</th><td>30/11/26</td></tr>
@@ -138,10 +138,10 @@
         <b style="color:#0b3d91">1.</b> Arraste aqui os PDFs do <b>Controle de férias</b> de cada unidade (CURITIBA.pdf, RIO_DO_SUL.pdf...) ou
         <button class="bt" id="btPdf">Carregar PDFs</button>
         <span style="flex:1"></span>
-        <button class="bt sec" id="btAbrirX" title="Traz os dias lançados de uma planilha RG 25 (Excel) ou um backup (.json)">Abrir RG 25 / backup</button>
-        <button class="bt sec" id="btSalvarX" title="Gera a planilha RG 25 com tudo o que está no painel">Salvar RG 25 (Excel)</button>
+        <button class="bt sec" id="btAbrirX" title="Traz os dias lançados de uma planilha RG 66 (Excel) ou um backup (.json)">Abrir RG 66 / backup</button>
+        <button class="bt sec" id="btSalvarX" title="Gera a planilha RG 66 com tudo o que está no painel">Salvar RG 66 (Excel)</button>
         <button class="bt sec" id="btBackup" title="Baixa uma cópia de tudo (para guardar ou levar para outro lugar)">💾 Backup</button>
-        <button class="bt sec" id="btSenha" title="Troca a senha do RG 25 para todos os computadores">🔑 Alterar senha</button>
+        <button class="bt sec" id="btSenha" title="Troca a senha do RG 66 para todos os computadores">🔑 Alterar senha</button>
       </div>
       <input type="file" id="arqPdf" accept=".pdf" multiple style="display:none">
       <input type="file" id="arqX" accept=".xlsx,.xls,.xlsm,.json" style="display:none">
@@ -289,8 +289,8 @@ async function abrirPortao() {
   await new Promise(ok => { const off = onAuthStateChanged(auth, u => { if (u) { off(); ok(); } }); signInAnonymously(auth).catch(e => { $('#pt-err').textContent = 'Sem acesso ao servidor: ' + e.message; }); });
   const snap = await getDoc(REF); existeDoc = snap.exists(); docInicial = existeDoc ? snap.data() : null;
   if (!existeDoc) {
-    $('#pt-tit').textContent = 'RG 25 - primeiro acesso';
-    $('#pt-txt').innerHTML = 'Crie a <b>senha do RG 25</b>. Ela vale para todos os computadores que abrirem este link — passe só para quem pode ver o controle de férias.';
+    $('#pt-tit').textContent = 'RG 66 - primeiro acesso';
+    $('#pt-txt').innerHTML = 'Crie a <b>senha do RG 66</b>. Ela vale para todos os computadores que abrirem este link — passe só para quem pode ver o controle de férias.';
     $('#pt-senha2').style.display = ''; $('#pt-ok').textContent = 'Criar e entrar';
   } else {
     const lembrada = localStorage.getItem(K_SENHA);
@@ -356,7 +356,7 @@ $('#as-ok').onclick = async () => {
 ['#as-atual', '#as-nova', '#as-nova2'].forEach(x => $(x).addEventListener('keydown', e => { if (e.key === 'Enter') $('#as-ok').click(); }));
 function pedirSenhaDeNovo(d) {        // a senha foi trocada em outro computador
   existeDoc = true; docInicial = d; chaveCripto = null; localStorage.removeItem(K_SENHA);
-  $('#pt-tit').textContent = 'A senha do RG 25 foi alterada';
+  $('#pt-tit').textContent = 'A senha do RG 66 foi alterada';
   $('#pt-txt').textContent = 'Alguém trocou a senha em outro computador. Digite a senha nova.';
   $('#pt-senha2').style.display = 'none'; $('#pt-ok').textContent = 'Entrar'; $('#pt-senha').value = ''; $('#pt-err').textContent = '';
   $('#portao').style.display = 'flex'; $('#pt-senha').focus();
@@ -454,7 +454,7 @@ async function carregarPdfs(files) {
   montarUnidades(); render(chips); agendarSalvar();
 }
 
-// ---------------------------------------------------------------- Excel RG 25
+// ---------------------------------------------------------------- Excel RG 66
 function serial(v) {
   if (typeof v === 'number') { const p = XLSX.SSF.parse_date_code(v); return p ? new Date(p.y, p.m - 1, p.d) : null; }
   if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
@@ -463,11 +463,11 @@ function serial(v) {
 }
 function baixarBackup() {
   const blob = new Blob([JSON.stringify({ tipo: 'rg25-backup', versao: 1, gerado: agora(), periodos, fontes, lanc, atual })], { type: 'application/json' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `RG 25 - backup ${fmt(hoje).replace(/\//g, '-')}.json`; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `RG 66 - backup ${fmt(hoje).replace(/\//g, '-')}.json`; a.click();
 }
 async function abrirBackup(f) {
   let d; try { d = JSON.parse(await f.text()); } catch (e) { d = null; }
-  if (!d || d.tipo !== 'rg25-backup') { render([`<span class="chip err">${esc(f.name)}: não é um backup do RG 25.</span>`]); return; }
+  if (!d || d.tipo !== 'rg25-backup') { render([`<span class="chip err">${esc(f.name)}: não é um backup do RG 66.</span>`]); return; }
   const uns = new Set((d.periodos || []).map(p => p.un));
   periodos = periodos.filter(p => !uns.has(p.un)).concat(d.periodos || []);
   for (const u of uns) { if (d.fontes && d.fontes[u]) fontes[u] = d.fontes[u]; pendUns.add(u); }
@@ -480,10 +480,10 @@ async function abrirExcel(f) {
   if (/\.json$/i.test(f.name)) return abrirBackup(f);
   if (!periodos.length) { render([`<span class="chip err">Carregue os PDFs primeiro e depois abra o Excel.</span>`]); return; }
   const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
-  const ws = wb.Sheets['RG 25'] || wb.Sheets[wb.SheetNames[0]];
+  const ws = wb.Sheets['RG 66'] || wb.Sheets['RG 25'] || wb.Sheets[wb.SheetNames[0]];
   const L = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
   const ih = L.findIndex(r => r.some(c => typeof c === 'string' && c.trim().toLowerCase() === 'colaborador'));
-  if (ih < 0) { render([`<span class="chip err">Não é uma planilha RG 25 (sem coluna Colaborador).</span>`]); return; }
+  if (ih < 0) { render([`<span class="chip err">Não é uma planilha RG 66 (sem coluna Colaborador).</span>`]); return; }
   const H = L[ih].map(c => String(c ?? '').toLowerCase().replace(/\s+/g, ' ').trim());
   const col = t => H.findIndex(h => h.startsWith(t));
   const cCad = col('cadastro'), cVen = col('vencimento'), cLan = col('dias lançados'), cPer = col('períodos'), cObs = col('observa');
@@ -513,14 +513,14 @@ function salvarExcel() {
   const janela = +$('#fDias').value;
   const lista = periodos.map(p => calcular(p, janela)).sort((a, b) => a.un.localeCompare(b.un) || a.nome.localeCompare(b.nome) || a.venc - b.venc);
   const cab = ['Unidade', 'Cadastro', 'Colaborador', 'Início', 'Vencimento', 'Limite p/ gozar', 'Direito', 'Débito (folha)', 'Dias lançados', 'Total lançado', 'Saldo', 'Iniciar até', 'Situação', 'Períodos gozados (datas)', 'Observação'];
-  const aoa = [['RG 25 - CONTROLE DE FÉRIAS'], ['Elaboração: 27/11/26   Revisão: 30/11/26   Nº da revisão: 01'], [`Atualizado em ${agora()} · PDFs da folha: ${Object.entries(fontes).map(([u, f]) => `${u} (${f.quando})`).join(', ')}`], [], cab];
+  const aoa = [['RG 66 - CONTROLE DE FÉRIAS'], ['Elaboração: 27/11/26   Revisão: 30/11/26   Nº da revisão: 01'], [`Atualizado em ${agora()} · PDFs da folha: ${Object.entries(fontes).map(([u, f]) => `${u} (${f.quando})`).join(', ')}`], [], cab];
   const xd = d => d ? { t: 'n', v: (Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(1899, 11, 30)) / DIA, z: 'dd/mm/yyyy' } : '';
   for (const l of lista) aoa.push([l.un, l.cad, l.nome, xd(new Date(l.ini)), xd(l.vencD), xd(l.limite), l.direito, l.debito, l.exp, l.lancado ?? '', l.saldo, xd(l.iniciar), NOME_SIT[l.sit], l.per, l.obs]);
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [18, 9, 36, 11, 11, 13, 8, 9, 14, 9, 8, 11, 24, 40, 34].map(w => ({ wch: w }));
   ws['!autofilter'] = { ref: `A5:O${aoa.length}` };
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'RG 25');
-  XLSX.writeFile(wb, `RG 25 - Controle de férias - atualizado em ${fmt(hoje).replace(/\//g, '-')}.xlsx`);
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'RG 66');
+  XLSX.writeFile(wb, `RG 66 - Controle de férias - atualizado em ${fmt(hoje).replace(/\//g, '-')}.xlsx`);
 }
 
 // ---------------------------------------------------------------- cálculo e tela
