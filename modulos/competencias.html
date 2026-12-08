@@ -1496,7 +1496,19 @@
     // estado do gerador
     let g24 = { modo: 'um', proc: '', data: '', local: 'Empresa', entidade: RG24_ENTIDADE_PADRAO, instrutor: '', carga: '',
                 objetivo: '', conteudo: '', brancos: 5, unidade: '', setor: '', funcao: '', situacao: 'pendentes', busca: '',
-                sel: new Set(), procsLote: null };
+                sel: new Set(), procsLote: null, verif: '', verifManual: false };
+    // Eficácia: a ISO 9001 (7.2 c) pede avaliar a eficácia, sem fixar prazo. Sugestão: 30 dias depois do treinamento,
+    // tempo pra pessoa já aplicar na rotina. O campo fica editável; se apagar, sai em branco na ficha pra escrever à mão.
+    const RG24_DIAS_EFICACIA = 30;
+    function g24SugVerif(data) {
+      const d = data ? new Date(data + 'T12:00:00') : new Date();
+      d.setDate(d.getDate() + RG24_DIAS_EFICACIA);
+      return d.toISOString().slice(0, 10);
+    }
+    g24.verif = g24SugVerif('');
+    function g24SetData(v) { g24.data = v; if (!g24.verifManual) g24.verif = g24SugVerif(v); renderTela(); }
+    function g24SetVerif(v) { g24.verif = v; g24.verifManual = true; }
+    function g24VerifSugerir() { g24.verifManual = false; g24.verif = g24SugVerif(g24.data); renderTela(); }
 
     function g24Pessoas(procIdx, situacao) {
       const sit = situacao || g24.situacao;
@@ -1576,7 +1588,8 @@
         </div>`;
       const comuns = `
         <div class="filter-bar">
-          <label style="font-size:12px;">Data <input type="date" value="${g24.data}" onchange="g24Set('data', this.value)"></label>
+          <label style="font-size:12px;">Data <input type="date" value="${g24.data}" onchange="g24SetData(this.value)"></label>
+          <label style="font-size:12px;" title="Sugestão: ${RG24_DIAS_EFICACIA} dias depois do treinamento. Pode mudar ou apagar (sai em branco na ficha).">Verificação da eficácia <input type="date" value="${g24.verif}" onchange="g24SetVerif(this.value)"> <button type="button" class="btn-action grey" style="padding:2px 8px; font-size:11px;" onclick="g24VerifSugerir()" title="Voltar para a sugestão (${RG24_DIAS_EFICACIA} dias depois do treinamento)">↺ sugerir</button></label>
           <label style="font-size:12px;">Local <input type="text" value="${escapeHtmlRgtr(g24.local)}" oninput="g24Set('local', this.value)" style="width:140px;"></label>
           <label style="font-size:12px;">Entidade / instituição <input type="text" value="${escapeHtmlRgtr(g24.entidade)}" oninput="g24Set('entidade', this.value)" style="width:240px;"></label>
           <label style="font-size:12px;">Linhas em branco <input type="number" min="0" max="30" value="${g24.brancos}" onchange="g24Set('brancos', Math.max(0, +this.value || 0))" style="width:60px;"></label>
@@ -1679,7 +1692,7 @@
         <table class="bloco"><tr><th>CONTEÚDO</th></tr><tr><td>${e(p.conteudo).replace(/\n/g, '<br>')}</td></tr></table>
         <table class="efic">
           <tr><th colspan="4">AVALIAÇÃO DA EFICÁCIA DESTE TREINAMENTO</th></tr>
-          <tr><td>Avaliação prevista para: ____/____/______</td><td colspan="3">Realizada em: ____/____/______</td></tr>
+          <tr><td>Avaliação prevista para: ${p.verif ? e(fmtBR(p.verif)) : '____/____/______'}</td><td colspan="3">Realizada em: ____/____/______</td></tr>
           <tr><td>O funcionário está utilizando os conteúdos aprendidos?</td>${sn}</tr>
           <tr><td>Ele melhorou a qualidade do seu trabalho?</td>${sn}</tr>
           <tr><td>Ele melhorou a sua produtividade?</td>${sn}</tr>
@@ -1692,7 +1705,7 @@
     }
     function g24Gerar() {
       const logo = document.querySelector('.qc-sidebar-logo img')?.src || '';
-      const base = { data: g24.data, local: g24.local || 'Empresa', entidade: g24.entidade || '', brancos: g24.brancos, logo };
+      const base = { data: g24.data, verif: g24.verif, local: g24.local || 'Empresa', entidade: g24.entidade || '', brancos: g24.brancos, logo };
       let fichas = [];
       if (g24.modo === 'um') {
         if (g24.proc === '') { alert('Escolha o treinamento.'); return; }
