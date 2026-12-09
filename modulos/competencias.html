@@ -258,7 +258,7 @@
     function garantirEstruturaDB() {
       if (!db.treinos) db.treinos = {};
       if (!db.atestados) db.atestados = [];
-      if (!db.registros) db.registros = [];   // registros de treinamento digitalizados (arquivo no Storage)
+      if (!db.registros) db.registros = [];   // registros de treinamento digitalizados (arquivo em rg22_arquivos)
       if (!db.instrutores) db.instrutores = construirInstrutoresSeed(db.processos);
       if (!db.meta) db.meta = { elab: '03/04/23', rev: '02/12/25', num: '01' };
       // Largura das colunas: global (um valor só, salvo no Firebase e visto
@@ -711,8 +711,8 @@
       let registro = null;
       if (loteArquivos.length) {
         if (!window.enviarRegistroTreinamento) { alert('O envio de arquivos ainda não carregou. Aguarde um instante e tente de novo.'); return; }
-        const grande = loteArquivos.find(f => f.size > 25 * 1024 * 1024);
-        if (grande) { alert(`O arquivo "${grande.name}" passa de 25 MB. Diminua a resolução do escaneamento.`); return; }
+        const grande = loteArquivos.find(f => f.size > 10 * 1024 * 1024);
+        if (grande) { alert(`O arquivo "${grande.name}" passa de 10 MB. Diminua a resolução do escaneamento.`); return; }
         loteEnviando = true; renderTela();
         try {
           const regId = 'REG-' + Date.now();
@@ -840,7 +840,7 @@
 
     /* =========================================================
        REGISTROS DE TREINAMENTO DIGITALIZADOS — o RG 24 assinado
-       (PDF ou foto) fica no Storage e ligado a cada participante.
+       (PDF ou foto) fica no próprio banco (rg22_arquivos) e ligado a cada participante.
        ========================================================= */
     function nomeFuncionario(id) { const f = db.funcionarios.find(x => x.id === id); return f ? f.nome : '(excluído)'; }
     function abrirArquivoRegistro(regId, k) {
@@ -860,7 +860,13 @@
       if (!r) return;
       if (!confirm(`Excluir o registro de "${r.competencia}" de ${fmtBR(r.data)} e os ${r.arquivos.length} arquivo(s)?\n\nAs datas de treinamento lançadas continuam — só o anexo sai.`)) return;
       try { if (window.excluirArquivosStorage) await window.excluirArquivosStorage(r.arquivos.map(a => a.path)); }
-      catch (e) { console.error(e); }
+      catch (e) {
+        console.error(e);
+        alert('Não foi possível apagar o(s) arquivo(s) deste registro: ' + (e && e.message ? e.message : e) + '
+
+Nada foi excluído — tente de novo.');
+        return;
+      }
       db.registros = db.registros.filter(x => x.id !== regId);
       Object.values(db.treinos).forEach(t => { if (t && t.registroId === regId) delete t.registroId; });
       salvarDB(); renderTela();
@@ -1767,30 +1773,60 @@
   </script>
 
   <script type="module">
-    import { auth, db as firestoreDb, storage } from '../firebase-config.js';
-    import { doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
-    import { ref as sRef, uploadBytes, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js";
+    import { auth, db as firestoreDb } from '../firebase-config.js';
+    import { doc, setDoc, getDoc, getDocs, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    // ---- Registros de treinamento (RG 24 assinado) no Firebase Storage ----
+    // ---- Registros de treinamento (RG 24 assinado) guardados no próprio Firestore ----
+    // Sem Storage (o plano grátis não tem): cada arquivo vira rg22_arquivos/{chave}
+    // + partes/{n} com pedaços de ~900 KB em base64, igual ao Word original do Documentos.
+    // O "path" gravado no registro é "rg22_arquivos/{chave}".
+    const PEDACO_B64 = 900000;
     window.enviarRegistroTreinamento = async function (regId, arquivos) {
       const saida = [];
-      for (const f of arquivos) {
-        const nomeLimpo = f.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.\- ]+/g, '_').slice(-80);
-        const path = `rg22_registros/${regId}/${Date.now()}_${nomeLimpo}`;
-        await uploadBytes(sRef(storage, path), f, { contentType: f.type || 'application/octet-stream' });
-        saida.push({ nome: f.name, path, tamanho: f.size, tipo: f.type || '' });
+      for (let i = 0; i < arquivos.length; i++) {
+        const f = arquivos[i];
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        let bin = '';
+        for (let j = 0; j < bytes.length; j += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(j, j + 0x8000));
+        const b64 = btoa(bin);
+        const partes = Math.ceil(b64.length / PEDACO_B64) || 1;
+        const chave = `${regId}_${i}`;
+        const ref = doc(firestoreDb, 'rg22_arquivos', chave);
+        for (let k = 0; k < partes; k++) {
+          await setDoc(doc(ref, 'partes', String(k)), { d: b64.slice(k * PEDACO_B64, (k + 1) * PEDACO_B64) });
+        }
+        await setDoc(ref, { nome: f.name, tamanho: f.size, tipo: f.type || 'application/octet-stream', partes, registroId: regId,
+          enviadoEm: new Date().toISOString(), enviadoPor: window.__usuarioEmail || '' });
+        saida.push({ nome: f.name, path: 'rg22_arquivos/' + chave, tamanho: f.size, tipo: f.type || '' });
       }
       return saida;
     };
     window.abrirArquivoStorage = function (path) {
       // abre a aba já no clique (senão o celular bloqueia como pop-up) e depois aponta pro arquivo
       const janela = window.open('', '_blank');
-      getDownloadURL(sRef(storage, path)).then(url => {
+      if (janela) janela.document.write('<p style="font-family:sans-serif">Carregando o arquivo...</p>');
+      (async () => {
+        const chave = String(path).split('/').pop();
+        const ref = doc(firestoreDb, 'rg22_arquivos', chave);
+        const meta = await getDoc(ref);
+        if (!meta.exists()) throw new Error('arquivo não encontrado');
+        const m = meta.data();
+        const sn = await getDocs(collection(ref, 'partes'));
+        const b64 = sn.docs.filter(x => Number(x.id) < (m.partes || 999)).sort((a, b) => Number(a.id) - Number(b.id)).map(x => x.data().d).join('');
+        const bin = atob(b64), u8 = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([u8], { type: m.tipo || 'application/octet-stream' }));
         if (janela) janela.location.href = url; else window.location.href = url;
-      }).catch(err => { if (janela) janela.close(); alert('Não foi possível abrir o arquivo: ' + (err && err.message ? err.message : err)); });
+        setTimeout(() => URL.revokeObjectURL(url), 300000);
+      })().catch(err => { if (janela) janela.close(); alert('Não foi possível abrir o arquivo: ' + (err && err.message ? err.message : err)); });
     };
     window.excluirArquivosStorage = async function (paths) {
-      for (const p of paths) { try { await deleteObject(sRef(storage, p)); } catch (e) { if (e.code !== 'storage/object-not-found') throw e; } }
+      for (const p of paths) {
+        const ref = doc(firestoreDb, 'rg22_arquivos', String(p).split('/').pop());
+        const sn = await getDocs(collection(ref, 'partes'));
+        for (const x of sn.docs) await deleteDoc(x.ref);
+        await deleteDoc(ref);
+      }
     };
     import { initLayout } from '../assets/layout.js?v=11';
 
