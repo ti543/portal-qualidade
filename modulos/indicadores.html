@@ -139,7 +139,7 @@
          master já fica travado em readonly-mode (ver initLayout abaixo) e
          a regra "body.readonly-mode .edit-only { display:none }" já esconde
          isso automaticamente — não precisa de nenhuma checagem extra aqui. -->
-    <div class="size-control-box edit-only" style="gap:8px;">
+    <div class="size-control-box edit-only" style="gap:8px;display:none;">
       <span>🔧 Arrastar borda de coluna/linha:</span>
       <select id="sel-modo-ajuste" onchange="mudarModoAjusteGlobal(this.value === 'global')">
         <option value="global">Vale pra todo mundo</option>
@@ -181,6 +181,7 @@
       <button class="nav-btn" id="menu-btn-013" onclick="trocarContextoAba('013')"><span><span id="dot-013" class="menu-status-dot"></span><span id="menu-txt-013">013 - Capacitação</span></span></button>
       <button class="nav-btn" id="menu-btn-014" onclick="trocarContextoAba('014')"><span><span id="dot-014" class="menu-status-dot"></span><span id="menu-txt-014">014 - Satisfação Clientes</span></span></button>
       <button class="nav-btn" id="menu-btn-015" onclick="trocarContextoAba('015')"><span><span id="dot-015" class="menu-status-dot"></span><span id="menu-txt-015">015 - Organização e Limpeza</span></span></button>
+      <button class="nav-btn" id="menu-btn-016" onclick="trocarContextoAba('016')"><span><span id="dot-016" class="menu-status-dot"></span><span id="menu-txt-016">016 - Cubagem das Mercadorias</span></span></button>
     </aside>
 
     <main class="content-area" id="painel-principal-conteudo"></main>
@@ -783,6 +784,13 @@
         }
       });
 
+      // Planilha igual ao Excel (assets/rg06_planilha.js): bolinhas do menu e telas
+      if (window.__rg06Planilha && window.__rg06Planilha.pronta) {
+        window.__rg06Planilha.pintarMenu();
+        if (abaAtiva === "Ações Pendentes") { alvo.innerHTML = ''; window.__rg06Planilha.mostrarPendencias(alvo); return; }
+        if (window.__rg06Planilha.mostrar(alvo, abaAtiva)) return;
+      }
+
       if (abaAtiva === "Ações Pendentes") {
         alvo.innerHTML = renderizarAcoesPendentesAgregadas();
         aplicarLarguraNaTela();
@@ -1274,6 +1282,206 @@
         window.__aplicarDadosFirestore(snap.exists() ? snap.data() : null);
       });
     }).catch(err => console.error('Falha ao montar layout:', err));
+  </script>
+
+  <!-- ===================== RG 06 igual ao Excel ===================== -->
+  <script type="module">
+    import { auth, db } from '../firebase-config.js';
+    import { doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { criarPlanilha, linhasAnalise, formatar } from '../assets/rg06_planilha.js?v=1';
+
+    // menu do portal -> aba do Excel
+    const ABA_EXCEL = { '006-GRU': '006-1', '006-RSL': '006-2', '006-ITJ': '006-3', '006-CTB': '006-4', '006-POA': '006-5', '006-CMP': '006-6' };
+    const abaDe = k => ABA_EXCEL[k] || k;
+    const menuDe = a => Object.keys(ABA_EXCEL).find(k => ABA_EXCEL[k] === a) || a;
+    // "maiores casos" que o portal preenche sozinho a partir do RG 21 / RG 29 (dá para editar depois)
+    const MAIORES = {
+      '007':   { colecao: 'rg29_ocorrencias', rotulo: 'RG 29', nomes: 'G11:G15', qtds: 'H11:H15' },
+      '008-1': { colecao: 'rg21_ocorrencias', rotulo: 'RG 21', nomes: 'B31:B35', qtds: 'C31:C35' },
+    };
+    const MES_NOME = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+    const estado = { pronta: false, molde: null, docs: {}, souQualidade: false, atual: null, planilha: null, cancelar: null, filtroInd: '', filtroStatus: '' };
+    window.__rg06Planilha = estado;
+
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const refDoc = aba => doc(db, 'indicadores_rg06', 'planilha-' + aba);
+
+    // ---------- gravação (junta as mudanças de 1,5 s numa gravação só)
+    const fila = {};
+    function gravar(aba, campo, mapa) {
+      fila[aba] = fila[aba] || { valores: {}, larguras: {}, outros: {} };
+      Object.assign(fila[aba][campo], mapa);
+      clearTimeout(fila[aba].t);
+      fila[aba].t = setTimeout(() => descarregar(aba), 1500);
+    }
+    async function descarregar(aba) {
+      const f = fila[aba]; if (!f) return; delete fila[aba];
+      const dados = {};
+      if (Object.keys(f.valores).length) dados.valores = Object.fromEntries(Object.entries(f.valores).map(([k, v]) => [k, v === null ? deleteField() : v]));
+      if (Object.keys(f.larguras).length) dados.larguras = f.larguras;
+      Object.assign(dados, f.outros);
+      dados.atualizadoEm = new Date().toISOString();
+      dados.atualizadoPor = (auth.currentUser && auth.currentUser.email) || '';
+      try { await setDoc(refDoc(aba), dados, { merge: true }); }
+      catch (e) { alert('Não consegui salvar no portal: ' + e.message + '\nConfira a internet e tente de novo.'); }
+    }
+    window.addEventListener('beforeunload', () => Object.keys(fila).forEach(descarregar));
+
+    // ---------- carga
+    async function carregar() {
+      estado.molde = await fetch('../assets/rg06_molde.json?v=1').then(r => r.json());
+      const abas = Object.keys(estado.molde.abas);
+      await Promise.all(abas.map(async a => { const sn = await getDoc(refDoc(a)); estado.docs[a] = sn.exists() ? sn.data() : { valores: {} }; }));
+      estado.pronta = true;
+      if (typeof construirTelaPainel === 'function') construirTelaPainel();
+    }
+
+    // ---------- bolinhas do menu (amarela = tem ação pendente / em andamento; verde = analisado)
+    estado.pintarMenu = function () {
+      for (const a of Object.keys(estado.molde.abas)) {
+        const dot = document.getElementById('dot-' + menuDe(a)); if (!dot) continue;
+        const ls = linhasAnalise(estado.molde.abas[a], (estado.docs[a] || {}).valores);
+        const pend = ls.some(l => /pendente|andamento|aberto/i.test(l.status));
+        const algo = ls.some(l => l.analise && !/não analisado|^-$/i.test(l.analise));
+        dot.style.backgroundColor = pend ? '#ffc107' : (algo ? '#28a745' : '#ccc');
+      }
+    };
+
+    // ---------- tela de um indicador
+    estado.mostrar = function (alvo, chaveMenu) {
+      const aba = abaDe(chaveMenu);
+      const molde = estado.molde.abas[aba];
+      if (!molde) return false;
+      if (estado.cancelar) { estado.cancelar(); estado.cancelar = null; }
+      const d = estado.docs[aba] || { valores: {} };
+      const podeEditar = !!estado.souQualidade;
+      const cfg = MAIORES[aba];
+      alvo.innerHTML = `
+        <div class="card" style="padding:10px 12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+            <h2 style="margin:0;font-size:15px;">${esc(molde.titulo.split('.')[0])}</h2>
+            <span style="font-size:11px;color:#666;">${podeEditar ? 'Dois cliques (ou Enter) numa célula para digitar · fórmulas calculam sozinhas · arraste a borda das letras no topo para ajustar a largura (vale para todos)' : 'Somente leitura'}</span>
+          </div>
+          ${cfg && podeEditar ? `<div id="rg06-maiores" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#f6f8fa;border:1px solid #e1e4e8;border-radius:6px;padding:6px 10px;margin-bottom:8px;font-size:12px;">
+              <b>Maiores casos (${cfg.rotulo}):</b> mês <select id="rg06-maiores-mes" style="padding:3px;font-size:12px;"></select>
+              <button class="btn-action" id="rg06-maiores-btn" style="margin:0;padding:4px 10px;">Puxar do ${cfg.rotulo}</button>
+              <span id="rg06-maiores-info" style="color:#555;"></span></div>` : ''}
+          <div id="rg06-grade"></div>
+        </div>`;
+      const grade = alvo.querySelector('#rg06-grade');
+      estado.atual = aba;
+      estado.planilha = criarPlanilha(grade, molde, {
+        valores: d.valores || {}, larguras: d.larguras || {},
+        podeEditar, podeAjustarColunas: podeEditar,
+        aoMudarValor: (ref, v) => { (estado.docs[aba].valores = estado.docs[aba].valores || {}); if (v === null) delete estado.docs[aba].valores[ref]; else estado.docs[aba].valores[ref] = v; gravar(aba, 'valores', { [ref]: v }); estado.pintarMenu(); },
+        aoMudarLarguras: mapa => { estado.docs[aba].larguras = { ...(estado.docs[aba].larguras || {}), ...mapa }; gravar(aba, 'larguras', mapa); },
+      });
+      // atualização ao vivo (outra pessoa mexendo)
+      if (!estado.link) estado.cancelar = onSnapshot(refDoc(aba), sn => {
+        if (!sn.exists() || sn.metadata.hasPendingWrites || fila[aba]) return;
+        const novo = sn.data(); const velho = estado.docs[aba] || {};
+        estado.docs[aba] = novo;
+        if (estado.atual !== aba || !estado.planilha) return;
+        if (document.activeElement && document.activeElement.classList.contains('xl-inp')) return;
+        if (JSON.stringify(novo.valores || {}) !== JSON.stringify(velho.valores || {})) estado.planilha.atualizarValores(novo.valores || {});
+        if (JSON.stringify(novo.larguras || {}) !== JSON.stringify(velho.larguras || {})) estado.planilha.atualizarLarguras(novo.larguras || {});
+      });
+      if (cfg && podeEditar) prepararMaiores(aba, cfg);
+      return true;
+    };
+
+    // ---------- maiores casos a partir do RG 21 / RG 29
+    const cacheRG = {};
+    async function ocorrenciasDe(colecao) {
+      if (!cacheRG[colecao]) cacheRG[colecao] = getDocs(collection(db, colecao)).then(sn => sn.docs.map(x => x.data()));
+      return cacheRG[colecao];
+    }
+    const mesDe = o => { const t = String(o.data || o.dataOcorrencia || ''); const m = /^(\d{4})-(\d{2})/.exec(t) || /^\d{2}\/(\d{2})\/(\d{4})/.exec(t); if (!m) return ''; return m[1].length === 4 ? `${m[1]}-${m[2]}` : `${m[2]}-${m[1]}`; };
+    function maioresDoMes(lista, mes) {
+      const cont = {};
+      for (const o of lista) { if (mesDe(o) !== mes) continue; const k = String(o.resumo || 'SEM RESUMO').trim().toUpperCase(); cont[k] = (cont[k] || 0) + 1; }
+      return Object.entries(cont).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    }
+    function celulasDe(txt) { const [a, b] = txt.split(':'); const c = a.replace(/\d+/g, ''), r1 = +a.replace(/\D/g, ''), r2 = +b.replace(/\D/g, ''); const out = []; for (let r = r1; r <= r2; r++) out.push(c + r); return out; }
+    async function preencherMaiores(aba, cfg, mes, auto) {
+      const lista = await ocorrenciasDe(cfg.colecao);
+      const top = maioresDoMes(lista, mes);
+      const nomes = celulasDe(cfg.nomes), qtds = celulasDe(cfg.qtds), mapa = {};
+      nomes.forEach((ref, i) => { mapa[ref] = top[i] ? top[i][0] : null; mapa[qtds[i]] = top[i] ? top[i][1] : null; });
+      if (estado.atual === aba && estado.planilha) estado.planilha.definirValores(mapa);
+      const vals = estado.docs[aba].valores = estado.docs[aba].valores || {};
+      for (const [k, v] of Object.entries(mapa)) { if (v === null) delete vals[k]; else vals[k] = v; }
+      gravar(aba, 'valores', mapa);
+      estado.docs[aba].maioresMes = mes; gravar(aba, 'outros', { maioresMes: mes });
+      const [a, m] = mes.split('-');
+      const info = document.getElementById('rg06-maiores-info');
+      if (info) info.textContent = `${auto ? 'Preenchido automaticamente' : 'Preenchido'} com ${MES_NOME[+m - 1]}/${a}: ${top.reduce((s, x) => s + x[1], 0)} registro(s) no ${cfg.rotulo}. Pode editar as células normalmente.`;
+    }
+    async function prepararMaiores(aba, cfg) {
+      const sel = document.getElementById('rg06-maiores-mes'), btn = document.getElementById('rg06-maiores-btn'), info = document.getElementById('rg06-maiores-info');
+      info.textContent = 'lendo o ' + cfg.rotulo + '...';
+      let lista = [];
+      try { lista = await ocorrenciasDe(cfg.colecao); } catch (e) { info.textContent = 'Não consegui ler o ' + cfg.rotulo + ': ' + e.message; return; }
+      const meses = [...new Set(lista.map(mesDe).filter(m => m && m >= '2000'))].sort().reverse();
+      if (!meses.length) { info.textContent = 'Ainda não há registros no ' + cfg.rotulo + ' do portal.'; btn.disabled = true; return; }
+      sel.innerHTML = meses.map(m => { const [a, mm] = m.split('-'); return `<option value="${m}">${MES_NOME[+mm - 1]}/${a}</option>`; }).join('');
+      const feito = estado.docs[aba].maioresMes || '2026-11';   // até nov/26 veio do Excel
+      info.textContent = `Última vez preenchido: ${(() => { const [a, m] = feito.split('-'); return MES_NOME[+m - 1] + '/' + a; })()}.`;
+      btn.onclick = () => { if (confirm(`Trocar os maiores casos pelos do ${cfg.rotulo} de ${sel.options[sel.selectedIndex].text}?`)) preencherMaiores(aba, cfg, sel.value, false); };
+      // automático: mês novo no RG (depois do último preenchido) -> preenche sozinho uma vez; depois fica como a pessoa editar
+      if (meses[0] > feito) await preencherMaiores(aba, cfg, meses[0], true);
+    }
+
+    // ---------- pendências (tabela ANÁLISE DO INDICADOR de todas as abas)
+    estado.mostrarPendencias = function (alvo) {
+      const abas = Object.keys(estado.molde.abas);
+      let linhas = [];
+      for (const a of abas) {
+        if (estado.filtroInd && estado.filtroInd !== a) continue;
+        for (const l of linhasAnalise(estado.molde.abas[a], (estado.docs[a] || {}).valores)) {
+          const temAcao = l.acao && l.acao.trim() !== '-';
+          if (!temAcao && !(l.status && l.status.trim() !== '-')) continue;
+          if (estado.filtroStatus === 'abertas' && /conclu/i.test(l.status)) continue;
+          if (estado.filtroStatus === 'concluidas' && !/conclu/i.test(l.status)) continue;
+          linhas.push({ aba: a, ...l });
+        }
+      }
+      const prazo = v => v && typeof v === 'object' && 'd' in v ? formatar(v, 'dd/mm/yyyy') : esc(v);
+      const cor = st => /conclu/i.test(st) ? '#C6EFCE' : (/andamento/i.test(st) ? '#FFEB9C' : (/pendente|aberto/i.test(st) ? '#FFC7CE' : ''));
+      alvo.innerHTML = `<div class="card">
+        <h2>⚠️ Pendências e tratativas (tabela "Análise do indicador" de cada aba)</h2>
+        <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;background:#f8f9fa;padding:10px;border-radius:6px;border:1px solid #ddd;">
+          <select id="pf-ind" style="padding:5px;font-size:12px;"><option value="">Todos os indicadores</option>${abas.map(a => `<option value="${a}" ${estado.filtroInd === a ? 'selected' : ''}>${esc(estado.molde.abas[a].titulo.split('.')[0].slice(0, 70))}</option>`).join('')}</select>
+          <select id="pf-st" style="padding:5px;font-size:12px;"><option value="">Todas</option><option value="abertas" ${estado.filtroStatus === 'abertas' ? 'selected' : ''}>Só em aberto (pendente / em andamento)</option><option value="concluidas" ${estado.filtroStatus === 'concluidas' ? 'selected' : ''}>Só concluídas</option></select>
+        </div>
+        <div class="table-responsive"><table class="excel-table" style="table-layout:auto;width:100%;">
+          <thead><tr><th>Indicador</th><th>Mês</th><th>Análise</th><th>Ações a serem tomadas</th><th>Responsável</th><th>Prazo</th><th>Status</th></tr></thead>
+          <tbody>${linhas.length ? linhas.map(l => `<tr style="cursor:pointer" data-aba="${l.aba}">
+            <td><b>${esc(l.aba)}</b></td><td style="text-align:left;font-size:11px;white-space:pre-wrap">${esc(l.mes)}</td>
+            <td style="text-align:left;font-size:11px;white-space:pre-wrap">${esc(l.analise)}</td><td style="text-align:left;font-size:11px;white-space:pre-wrap">${esc(l.acao)}</td>
+            <td>${esc(l.resp)}</td><td>${prazo(l.prazo)}</td><td style="background:${cor(l.status)};font-weight:bold">${esc(l.status)}</td></tr>`).join('')
+            : '<tr><td colspan="7" style="padding:20px;color:#777;font-weight:bold;">Nenhuma tratativa encontrada.</td></tr>'}</tbody></table></div>
+        <p style="font-size:11px;color:#666;margin-top:8px;">Clique numa linha para abrir o indicador. Para mudar uma ação ou o status, edite direto na planilha do indicador.</p></div>`;
+      alvo.querySelector('#pf-ind').onchange = e => { estado.filtroInd = e.target.value; estado.mostrarPendencias(alvo); };
+      alvo.querySelector('#pf-st').onchange = e => { estado.filtroStatus = e.target.value; estado.mostrarPendencias(alvo); };
+      alvo.querySelectorAll('tr[data-aba]').forEach(tr => tr.onclick = () => trocarContextoAba(menuDe(tr.dataset.aba)));
+    };
+
+    // página de link (só leitura, dados já dentro da página)
+    if (window.__RG06_LINK) {
+      estado.link = true; estado.souQualidade = false;
+      estado.docs = window.__RG06_LINK.docs || {};
+      fetch('../assets/rg06_molde.json?v=1').then(r => r.json()).then(m => { estado.molde = m; estado.pronta = true; if (typeof construirTelaPainel === 'function') construirTelaPainel(); });
+    } else
+    // espera o login e o perfil (o outro script define window.__souQualidade)
+    onAuthStateChanged(auth, user => {
+      if (!user || estado.pronta || estado.carregando) return;
+      estado.carregando = true;
+      const esperar = () => { if (window.__souQualidade === undefined) return setTimeout(esperar, 150); estado.souQualidade = !!window.__souQualidade; carregar().catch(e => { console.error('RG06 planilha:', e); estado.carregando = false; }); };
+      esperar();
+    });
   </script>
 </body>
 </html>
