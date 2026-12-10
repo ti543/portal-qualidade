@@ -12,7 +12,7 @@
    o cache antigo de todo mundo automaticamente.
    ========================================================================= */
 
-const CACHE_VERSION = 'cq-shell-v13';
+const CACHE_VERSION = 'cq-shell-v14';
 
 const ARQUIVOS_SHELL = [
   './',
